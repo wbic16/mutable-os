@@ -11,6 +11,14 @@ for (const name of ['client.mjs', 'vault-scope.mjs', 'paths.mjs', 'foundation.mj
   await mkdir(new URL('.', target), { recursive: true });
   await copyFile(new URL(name, source), target);
 }
+// Phext band (wbic16/mutable-os): the phext foundation modules ride the same
+// copy step, in their own loop after upstream's lists, so upstream churn on
+// those lists never collides with the band's additions (sync fix, 2026-12-01).
+for (const name of ['advisory-lock.mjs', 'phext-registry.mjs', 'phext-store.mjs', 'phext-ledger.mjs', 'phext-foundation.mjs', 'phext-convert.mjs']) {
+  const target = new URL(name, destination);
+  await mkdir(new URL('.', target), { recursive: true });
+  await copyFile(new URL(name, source), target);
+}
 const codecTarget = new URL('../history/preplan-spike/authored-values.mjs', destination);
 await mkdir(new URL('.', codecTarget), { recursive: true });
 await copyFile(new URL('../history/preplan-spike/authored-values.mjs', source), codecTarget);
