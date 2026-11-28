@@ -16,6 +16,7 @@ import { SqliteKnowledgeHost } from "./sqlite-knowledge-host.js";
 import { featureFlags } from "../src/configuration.js";
 import { createCavernLifecycle } from "./cavern-lifecycle.js";
 import { createSsoAuth } from "./sso-auth.js";
+import { dataRoot, dataPath } from "./data-root.js";
 //import { BlockType } from "./types";
 let db: Surreal | undefined;
 
@@ -25,6 +26,18 @@ const baseWorkspacesPath = basePath + "/workspaces"
 const baseTemplatesPath = basePath + "/templates"
 const baseReactiveRepositoryPath = basePath + "/reactive-repositories";
 const baseBackgroundPath = "../../src/assets/hosted/backgrounds";
+
+// Runtime data root (Will, 2026-11-28: "don't store data in that
+// directory, revise all file i/o to operate out of /var/lib/mutable").
+// Every store root and file the server writes resolves under
+// dataRoot() — /var/lib/mutable unless MUTABLE_DATA_DIR overrides —
+// never inside the checkout. SPEEDY_DOCUMENT_ROOT remains the
+// explicit override for the standalone document root, as before.
+// The legacy standalone stores keep their layout INSIDE that root
+// (graph/, workspaces/, reactive-repositories/ under it); the
+// tracked data/ tree in the checkout is shipped seed content
+// (templates are still served from it), not a live store.
+const standaloneRoot = process.env.SPEEDY_DOCUMENT_ROOT || dataRoot();
 
 
 async function atomicWriteJson(filepath: string, value: unknown): Promise<void> {
@@ -66,7 +79,7 @@ export async function initDb(): Promise<Surreal | undefined> {
       //     password: "root"
       //   }
       // });
-      await db.connect("surrealkv://./data/appdb"); // creates/uses ./data/appdb
+      await db.connect(`surrealkv://${dataPath("appdb")}`); // creates/uses <data root>/appdb
       await db.use({ namespace: "codex-ns", database: "codex-db" });
       return db;
   } catch (err) {
@@ -260,7 +273,7 @@ app.use(bodyParser.json({ limit: '50mb' }));
 app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
 app.use(express.static('dist'));
 app.use("/templates", express.static('data/templates'));
-if (!featureFlags.cavernStartup) app.use('/uploads', express.static('uploads'));
+if (!featureFlags.cavernStartup) app.use('/uploads', express.static(dataPath('uploads')));
 app.use('/video-backgrounds', express.static(path.join(__dirname, baseBackgroundPath, 'video')));
 app.use('/image-backgrounds', express.static(path.join(__dirname, baseBackgroundPath, 'images')));
 app.use(express.json({limit: '50mb'}));
@@ -271,7 +284,7 @@ app.use(express.urlencoded({limit: '50mb'}));
 // phext engine (server/phext-uploads.mjs, loaded by URL like the
 // other phext modules) for a phext Cavern, the disk engine for a
 // native one; with no Cavern lifecycle (standalone mounts, native
-// by definition) uploads are disk, relative to the working folder.
+// by definition) uploads are disk, under the data root.
 const phextUploads = await import(pathToFileURL(path.resolve('server/phext-uploads.mjs')).href);
 if (cavern) {
   app.use('/api/cavern', cavern.router);
@@ -285,19 +298,19 @@ if (cavern) {
     express.static(path.join(selected.path, 'uploads'))(req, res, next);
   });
 }
-const sqliteKnowledge = !cavern && (featureFlags.sqliteKnowledge || featureFlags.sqliteEntities) ? new SqliteKnowledgeHost({root: process.env.SPEEDY_DOCUMENT_ROOT || path.join(__dirname, baseDocumentPath),  entitiesEnabled: featureFlags.sqliteEntities, cardexEnabled: featureFlags.cardex}) : undefined;
+const sqliteKnowledge = !cavern && (featureFlags.sqliteKnowledge || featureFlags.sqliteEntities) ? new SqliteKnowledgeHost({root: standaloneRoot,  entitiesEnabled: featureFlags.sqliteEntities, cardexEnabled: featureFlags.cardex}) : undefined;
 const coordinateStorage = sqliteKnowledge ? <T>(action: () => Promise<T>) => sqliteKnowledge.foreground(action) : undefined;
 if (sqliteKnowledge) app.use("/api/sqlite/knowledge", sqliteKnowledge.router());
 
-const documentHistory = !cavern ? createHistoryService({ root: process.env.SPEEDY_DOCUMENT_ROOT || path.join(__dirname, baseDocumentPath) }) : undefined;
+const documentHistory = !cavern ? createHistoryService({ root: standaloneRoot }) : undefined;
 if (!cavern) {
 app.use("/api/history", documentHistory.router);
-if (featureFlags.nativeDocumentPersistence) app.use("/api/native", createNativeDocumentStoreRouter({ root: process.env.SPEEDY_DOCUMENT_ROOT || path.join(__dirname, baseDocumentPath),  coordinate: coordinateStorage, defaultVault:process.env.MUTABLE_DEFAULT_VAULT || ".", establishVault:sqliteKnowledge ? vault => sqliteKnowledge.establish(vault) : undefined }));
+if (featureFlags.nativeDocumentPersistence) app.use("/api/native", createNativeDocumentStoreRouter({ root: standaloneRoot,  coordinate: coordinateStorage, defaultVault:process.env.MUTABLE_DEFAULT_VAULT || ".", establishVault:sqliteKnowledge ? vault => sqliteKnowledge.establish(vault) : undefined }));
 app.use("/api", createDocumentStoreRouter({
   coordinate: coordinateStorage,
 
   history: documentHistory,
-  root: process.env.SPEEDY_DOCUMENT_ROOT || path.join(__dirname, baseDocumentPath),
+  root: standaloneRoot,
   indexDocument: async (doc, filepath) => {
     if (!db) throw new Error("Search database unavailable");
     doc.metadata = { ...doc.metadata, filepath };
@@ -309,8 +322,8 @@ app.use("/api", createDocumentStoreRouter({
 app.use("/api", createWorkspaceStoreRouter({
   coordinate: coordinateStorage,
 
-  documentRoot: process.env.SPEEDY_DOCUMENT_ROOT || path.join(__dirname, baseDocumentPath),
-  workspaceRoot: process.env.SPEEDY_WORKSPACE_ROOT || path.join(__dirname, baseWorkspacesPath),
+  documentRoot: standaloneRoot,
+  workspaceRoot: process.env.SPEEDY_WORKSPACE_ROOT || path.join(standaloneRoot, "workspaces"),
   indexDocument: async (doc, filepath) => {
     if (!db) throw new Error("Search database unavailable");
     doc.metadata = { ...doc.metadata, filepath };
@@ -327,7 +340,7 @@ app.use("/api", createWorkspaceStoreRouter({
 // a Cavern upload must name the current Cavern's session. The
 // phext engine refuses a destination no Cavern phext covers; the
 // disk engine writes the Cavern's real uploads/ directory (created
-// on demand); standalone mode uses the relative uploads/ folder.
+// on demand); standalone mode uses the data root's uploads/ folder.
 const fencedCavern = (req: Request) => {
   const selected = cavern?.current();
   if (!selected || req.header('X-Mutable-Cavern') !== selected.session) throw new Error('Choose the current Cavern before uploading.');
@@ -341,7 +354,7 @@ const phextStorage = phextUploads.createPhextUploadStorage({
 });
 const diskStorage = multer.diskStorage({
   destination: function (req: Request, file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) {
-    if (!cavern) { cb(null, 'uploads'); return; }
+    if (!cavern) { const directory = dataPath('uploads'); fs.promises.mkdir(directory, { recursive: true }).then(() => cb(null, directory), error => cb(error, '')); return; }
     let directory: string;
     try { directory = path.join(fencedCavern(req).path, 'uploads'); }
     catch (error) { cb(error as Error, ''); return; }
@@ -397,14 +410,14 @@ app.get('/api/textJson', function(req: Request, res: Response) {
 });
 
 const listJsonFiles = (folder: string = ".") => {
-  const folderPath = path.join(__dirname, baseDocumentPath, folder);
+  const folderPath = path.join(standaloneRoot, folder);
   const files = fs.readdirSync(folderPath).filter(file => path.extname(file) === '.json');
   return files;
 }
 
 app.post('/api/graph/update-entity-references', async (req: Request, res: Response) => {
   const { filename, nodes, edges } = req.body;
-  const filepath = path.join(__dirname, basePath, filename);
+  const filepath = path.join(standaloneRoot, filename);
   const data = fs.readFileSync(filepath, 'utf8') || "{ \"nodes\": [], \"edges\": [] }";
   const json: GraphData = JSON.parse(data);
   json.edges.push(...edges);
@@ -424,7 +437,7 @@ app.post('/api/addToGraphJson', async (req: Request, res: Response) => {
 
 app.post('/api/addToGraph', async (req: Request, res: Response) => {
   const { filename, id, name } = req.body;
-  const filepath = path.join(__dirname, basePath, filename);
+  const filepath = path.join(standaloneRoot, filename);
   const data = fs.readFileSync(filepath, 'utf8') || "{ \"nodes\": [], \"edges\": [] }";
   const json: GraphData = JSON.parse(data);
   json.nodes.push({ id, name, type: "Entity" });
@@ -439,7 +452,7 @@ app.post('/api/addToGraph', async (req: Request, res: Response) => {
 
 app.get('/api/loadGraphJson', function(req: Request, res: Response) {
   const filename = req.query.filename as string;
-  const filepath = path.join(__dirname, basePath, filename);
+  const filepath = path.join(standaloneRoot, filename);
   const data = fs.readFileSync(filepath, 'utf8');
   const json: GraphData = JSON.parse(data || "{ \"nodes\": [], \"edges\": [] }");
   res.send({
@@ -453,31 +466,31 @@ app.get('/api/loadGraphJson', function(req: Request, res: Response) {
 let agents: any[] = [];
 
 const setAgents = () =>{
-  const filepath = path.join(__dirname, basePath, "graph", "nodes", "agents.json");
+  const filepath = path.join(standaloneRoot, "graph", "nodes", "agents.json");
   const data = fs.readFileSync(filepath, 'utf8');
   agents = JSON.parse(data);
 }
 
 const loadAgents = () =>{
-  const filepath = path.join(__dirname, basePath, "graph", "nodes", "agents.json");
+  const filepath = path.join(standaloneRoot, "graph", "nodes", "agents.json");
   const data = fs.readFileSync(filepath, 'utf8');
   return JSON.parse(data) as IAgentDto[];
 }
 
 const loadClaims = () =>{
-  const filepath = path.join(__dirname, basePath, "graph", "nodes", "claims.json");
+  const filepath = path.join(standaloneRoot, "graph", "nodes", "claims.json");
   const data = fs.readFileSync(filepath, 'utf8');
   return JSON.parse(data) as IClaimDto[];
 }
 
 const loadConcepts = () =>{
-  const filepath = path.join(__dirname, basePath, "graph", "nodes", "concepts.json");
+  const filepath = path.join(standaloneRoot, "graph", "nodes", "concepts.json");
   const data = fs.readFileSync(filepath, 'utf8');
   return JSON.parse(data) as IConceptDto[];
 }
 
 const loadSubsetOfConcepts = () =>{
-  const filepath = path.join(__dirname, basePath, "graph", "edges", "subset_of_concept.json");
+  const filepath = path.join(standaloneRoot, "graph", "edges", "subset_of_concept.json");
   const data = fs.readFileSync(filepath, 'utf8');
   return JSON.parse(data) as SubsetOfConceptDto[];
 }
@@ -504,7 +517,7 @@ app.get('/api/indexAllDocumentsJson', async function(req: Request, res: Response
       const files = listJsonFiles(folder);
       for (let j = 0; j < files.length; j++) {
         let filename = files[j];
-        const filepath = path.join(__dirname, baseDocumentPath, folder, filename);
+        const filepath = path.join(standaloneRoot, folder, filename);
         const data = fs.readFileSync(filepath, 'utf8');
         const doc = JSON.parse(data) as IBlockDto;
         if (!doc || doc?.type != "page-block") {
@@ -559,7 +572,7 @@ app.post('/api/getEntitiesJson', async function(req: Request, res: Response) {
 app.post('/api/saveReactiveRepositoryJson', async function(req: Request, res: Response) {
   try {
     const filename = path.basename(String(req.body?.filename || "repository.json"));
-    const directory = path.join(__dirname, baseReactiveRepositoryPath);
+    const directory = path.join(standaloneRoot, "reactive-repositories");
     const filepath = path.join(directory, filename);
     await fs.promises.mkdir(directory, { recursive: true });
     const expectedRevision = req.header("If-Match");
@@ -588,7 +601,7 @@ app.post('/api/saveReactiveRepositoryJson', async function(req: Request, res: Re
 app.get('/api/loadReactiveRepositoryJson', async function(req: Request, res: Response) {
   try {
     const filename = path.basename(String(req.query.filename || "repository.json"));
-    const filepath = path.join(__dirname, baseReactiveRepositoryPath, filename);
+    const filepath = path.join(standaloneRoot, "reactive-repositories", filename);
     const repository = JSON.parse(await fs.promises.readFile(filepath, "utf8"));
     const revision = String(repository?.state?.revision ?? "");
     res.setHeader("ETag", revision);
@@ -686,7 +699,7 @@ function listFolders(): string[] {
   try {
     // Get the current directory path
     // const currentDir = process.cwd();
-    const currentDir = path.join(__dirname, baseDocumentPath);
+    const currentDir = standaloneRoot;
 
     // Read all entries in the current directory
     const entries = fs.readdirSync(currentDir);

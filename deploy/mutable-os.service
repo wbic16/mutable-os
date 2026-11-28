@@ -8,6 +8,12 @@ Type=simple
 User=wbic16
 WorkingDirectory=/source/mutable-os
 Environment=PORT=3003
+# Runtime data lives under /var/lib/mutable, never in the checkout
+# (Will, 2026-11-28). StateDirectory has systemd create it owned by
+# the service user before start; MUTABLE_DATA_DIR is the server's
+# one data-root override (server/data-root.ts).
+StateDirectory=mutable
+Environment=MUTABLE_DATA_DIR=/var/lib/mutable
 # Runtime guardrails, sized from the measured footprint (deploy.md):
 # idle RSS ~91 MiB, so the heap cap is ~4x idle and MemoryMax is 2x the
 # heap cap -- this service can never starve phext-edit/SQ/nginx on the
