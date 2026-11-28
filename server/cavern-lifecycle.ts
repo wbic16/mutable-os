@@ -10,7 +10,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import multer from 'multer';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { PhextVFS } from '../src/phext/vfs.js';
 import { SqliteKnowledgeHost } from './sqlite-knowledge-host.js';
 import { createHistoryService } from './history-router.js';
@@ -23,6 +23,7 @@ import { createManagedAssetService } from './managed-assets-router.mjs';
 // other phext modules — a static import would not resolve from
 // the tsc-emitted dist tree.)
 import { normalizePolicy } from '../src/knowledge/policy.js';
+import { dataRoot } from './data-root.js';
 
 type CavernMode = 'phext' | 'native';
 type Cavern = { path: string; name: string; cavernGuid: string; session: string; mode: CavernMode };
@@ -87,9 +88,14 @@ export function createCavernLifecycle(options: { stateFile?: string; drainTimeou
   };
   const resolve = (input: unknown) => {
     if (typeof input !== 'string' || !input.trim() || input.includes('\0')) return fail('Choose a Cavern folder.', 400);
-    // Relative paths are explicitly supplied paths, always relative to the project.
+    // Relative paths are explicitly supplied paths, resolved under
+    // the server's data root (Will, 2026-11-28: runtime data operates
+    // out of /var/lib/mutable) — never relative to the project, so a
+    // Cavern named with a relative path can no longer land inside
+    // the checkout. Absolute and ~/ paths are the user's explicit
+    // choice and resolve as given.
     const expanded = input === '~' ? os.homedir() : input.startsWith('~/') ? path.join(os.homedir(), input.slice(2)) : input;
-    return path.resolve(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), expanded);
+    return path.resolve(dataRoot(), expanded);
   };
   // ---- Mode resolution (mode selection design §2). The mode is a
   // per-Cavern property recorded in the Cavern's own state record:
