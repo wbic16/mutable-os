@@ -38,6 +38,7 @@ export async function collectFacts(state:RepositoryState,resourceId:string,signa
   if(p.externalReference||p.resolvedReference){warn('External resource body not expanded');continue;}
   if(p.kind==='reference'){warn('External resource body not expanded');continue;} // inspect canonical owned content once, never occurrence multiplicity
   const c=state.contents[p.contentKey];if(!c||seen.has(c.key))continue;seen.add(c.key);
+  if ((c.payload.metadata as {ghost?:unknown} | undefined)?.ghost) continue;
   const blockId=String(c.payload.id),block:BlockFact={id:blockId,type:c.viewType,ordinal:visits,cellCount:0};facts.blocks.push(block);
   if(opaqueType(c.viewType,extraction)||c.inlineKind!=='standoff'&&!nativeTextTypes.includes(c.viewType)&&typeof c.payload.text==='string'&&!!c.payload.text){warn(`Unsupported hosted content (${c.viewType}) omitted.`);continue;}
   block.cellCount=contentLength(c);

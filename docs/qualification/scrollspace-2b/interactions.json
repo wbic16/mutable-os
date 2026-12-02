@@ -1,0 +1,19 @@
+{
+  "verifiedDrop": true,
+  "sharedCameraMiddle": true,
+  "constrainedHeight": 260,
+  "repeatedSourceConsistency": true,
+  "twoLiveEditors": 16,
+  "compositionPinned": true,
+  "verticalAndHorizontalRelease": true,
+  "naturalHeightEditUndo": true,
+  "middleConstrain": true,
+  "spatialUndo": true,
+  "overviewReturn": true,
+  "coldRelocation": true,
+  "missingPlaceholder": true,
+  "v1OpenUnchanged": true,
+  "explicitV2Save": true,
+  "coordinatedSourceSave": true,
+  "partialFailure": true
+}

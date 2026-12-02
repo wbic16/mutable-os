@@ -1,3 +1,4 @@
+import {BlockRenderGeometry, visualLines} from '../rendering/block-render-geometry';
 import type { NodeKey } from "../block-tree/types";
 import type { MountRegistry } from "./mounts";
 
@@ -7,6 +8,7 @@ export interface Point {
 }
 
 export class MeasurementService {
+  readonly blockGeometry = new BlockRenderGeometry();
   private caretCache?: { frame: number; key: string; generation: number; index: number; anchor: Node | null; offset: number; rect?: DOMRectReadOnly };
   constructor(private readonly mounts: MountRegistry) {}
 
@@ -61,15 +63,16 @@ export class MeasurementService {
   private retainedRanges=new Map<string,{stamp:string;ranges:Map<string,{x:number;y:number;width:number;height:number}[]>}>();
   readonly rangeDiagnostics={reads:0,hits:0};
   /** Occurrence-local geometry, translated by one shared block measurement.
-   * Scroll/host translation reuses offsets; content revision, width, scale,
+   * Scroll/host translation reuses offsets; content revision, unscaled width,
    * remount generation and explicit font/layout invalidation invalidate them. */
   retainedRangeRects(nodeKey:NodeKey,start:number,end:number,revision:number,origin:DOMRectReadOnly,scale=1,frame=performance.now()):DOMRectReadOnly[]{
     const handle=this.mounts.get(nodeKey);if(!handle)return [];
-    const stamp=`${handle.generation}:${revision}:${origin.width}:${scale}`;
+    const width=Math.round(origin.width / scale * 64) / 64;
+    const stamp=`${handle.generation}:${revision}:${width}`;
     let cached=this.retainedRanges.get(nodeKey);
     if(cached?.stamp!==stamp){this.rangeCache=undefined;cached={stamp,ranges:new Map()};this.retainedRanges.set(nodeKey,cached);}
     const key=`${start}:${end}`;let local=cached.ranges.get(key);
-    if(!local){this.rangeDiagnostics.reads++;local=this.rangeRects(nodeKey,start,end,frame).map(r=>({x:(r.left-origin.left)/scale,y:(r.top-origin.top)/scale,width:r.width/scale,height:r.height/scale}));cached.ranges.set(key,local);}
+    if(!local){this.rangeDiagnostics.reads++;local=this.rangeRects(nodeKey,start,end,frame).map(r=>({x:(r.left-origin.left)/scale,y:(r.top-origin.top)/scale,width:r.width/scale,height:r.height/scale}));if(handle.compactRangeGeometry)local=visualLines(local,true);cached.ranges.set(key,local);}
     else this.rangeDiagnostics.hits++;
     return local.map(r=>new DOMRectReadOnly(origin.left+r.x*scale,origin.top+r.y*scale,r.width*scale,r.height*scale));
   }

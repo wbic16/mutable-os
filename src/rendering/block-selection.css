@@ -16,3 +16,5 @@
   .workspace-demo .reactive-page { padding-left:30px; }
   .workspace-demo__document--flow { padding-left:30px; }
 }
+
+.block-selectable > .block-handle-portal {position:absolute;top:0;left:0;transform:translateY(-100%);z-index:16;cursor:pointer;font:12px/1.3 system-ui,sans-serif;padding:3px 7px;border:1px solid #78958f;border-radius:4px;background:#f6faf7;color:#263a35}

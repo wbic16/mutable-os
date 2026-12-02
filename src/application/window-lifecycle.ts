@@ -4,7 +4,7 @@ import type { MountHandle, NativeTextSelection } from '../runtime/mounts';
 
 type Bookmark = { crossRevisions?:[string,number][]; key?:string; contentKey?:string; revision?:number; cross?: ReturnType<ReactiveEditor["crossText"]["range"]>; element: HTMLElement; handle?: MountHandle; native?: NativeTextSelection; inline?: {anchor:number;head:number}; range?: Range };
 type Modal = { id: string; owner?: string; root: HTMLElement; previous?: HTMLElement };
-export interface WindowLifecycleEvent { type:"activated"|"deactivated"|"closeRequested"|"closeCancelled"|"closed"|"minimized"|"restored"; windowId:string }
+export interface WindowLifecycleEvent { type:"activated"|"deactivated"|"closeRequested"|"closeCancelled"|"closed"|"minimizing"|"minimized"|"restored"; windowId:string }
 export type CloseGuard = (signal: AbortSignal) => boolean | Promise<boolean>;
 const sessions = new WeakMap<Document, WorkspaceWindowManager>();
 export const windowManagerForDocument = (document: Document) => sessions.get(document);
@@ -181,6 +181,13 @@ export class WindowLifecycle {
     const crossRevisions=cross ? [cross.anchor.contentKey,cross.head.contentKey].map(key=>[key,this.editor.repository.state.contents[key]?.revision] as [string,number]) : undefined;
     this.bookmarks.set(id, { crossRevisions, element, handle, key:resolved?.nodeKey,contentKey:node?.contentKey,revision:node ? this.editor.repository.state.contents[node.contentKey]?.revision : undefined, cross: this.editor.crossText.range(), native: handle?.captureSelection?.() ?? ((element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && element.selectionStart !== null ? {start:element.selectionStart,end:element.selectionEnd!,direction:element.selectionDirection ?? "none"} : undefined), inline: handle?.captureInlineSelection?.(),
       range: selection?.rangeCount && element.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : undefined });
+  }
+  forgetReleasedPaper(id: string, paper: HTMLElement) {
+    const saved = this.bookmarks.get(id);
+    if (saved && (paper.contains(saved.element) || paper.contains(saved.handle?.root ?? null) ||
+      paper.contains(saved.range?.startContainer ?? null) || paper.contains(saved.range?.endContainer ?? null))) {
+      this.bookmarks.delete(id);
+    }
   }
   activate(id: string, restore = true) {
     if (!this.composing && !this.blocked(id)) this.manager.layout.selectWindow(id);

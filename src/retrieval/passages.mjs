@@ -64,6 +64,7 @@ export function planPassages(projection,{chunking='structure'}={},check=()=>{}){
   check();assert(route.length<=128,'Occurrence depth budget exceeded');assert(++occurrences<=100000,'Occurrence budget exceeded');assert(!ancestors.has(id),'Cycle');
   const b=blocks.get(id);assert(b,'Missing owned Block');
   const metadata=blockMetadata(b),d=metadata.dialectic;
+  if (metadata.ghost) return;
   context={...context,provenance:passageProvenance(context.provenance,b.block,metadata,incoming)};
   if(context.provenance.supplement?.noteId===id)context.key=route.join('/');
   if(d?.kind==='contribution'){if(d.state!=='committed')return;context={...context,key:id,contribution:{blockGuid:id,ordinal:d.ordinal,author:d.author,participant:d.participant}};}

@@ -6,10 +6,6 @@
   min-width: 0; align-items: stretch;
 }
 .liminal-open > .liminal-principal { display: block; grid-area: 3 / 2; min-width: 0; min-height: 0; overflow: auto }
-.liminal-controls { grid-area: 1 / 1 / 2 / 4; font: 12px/1.5 system-ui; margin-block: .2em; color: inherit }
-.liminal-controls > summary { cursor: pointer; width: fit-content }
-.liminal-controls > div { display: flex; flex-wrap: wrap; gap: .35em; padding-block: .25em }
-.liminal-controls button[aria-expanded=true] { font-weight: bold }
 .liminal-north { grid-area: 2 / 1 / 3 / 4; transform-origin: top }
 .liminal-west { grid-area: 3 / 1; transform-origin: left }
 .liminal-east { grid-area: 3 / 3; transform-origin: right }
@@ -51,3 +47,33 @@
 .liminal-picker header { display: flex; justify-content: space-between; gap: 1rem }
 .liminal-picker ul { list-style: none; padding: 0 }
 .liminal-picker li button { width: 100%; text-align: start }
+
+.page-margin-switches {position:absolute;inset:2px 6px auto auto;display:flex;gap:3px;z-index:12}
+.page-margin-switches button {font:12px/1.2 system-ui;color:#535b50;background:Canvas;border:1px solid #bbbdb3;border-radius:3px;padding:1px 4px;cursor:pointer}
+.page-margin-switches button[aria-pressed=true] {background:#dfe8d8}
+.workspace-demo .flint-application .reactive-page[data-adaptive-margins] {--adaptive-left:24px;--adaptive-right:20px;padding-inline:var(--adaptive-left) var(--adaptive-right)}
+.workspace-demo .flint-application .reactive-page[data-adaptive-margins]:has(.reactive-relation--leftMargin) {--adaptive-left:var(--margin-column)}
+.workspace-demo .flint-application .reactive-page[data-adaptive-margins]:has(.reactive-relation--rightMargin) {--adaptive-right:var(--margin-column)}
+.workspace-demo .flint-application .reactive-page--minimap-left[data-adaptive-margins] {padding-left:calc(var(--adaptive-left) + 42px)}
+.workspace-demo .flint-application .reactive-page--minimap-right[data-adaptive-margins] {padding-right:calc(var(--adaptive-right) + 42px)}
+@container flint-document (max-width:600px) {
+  .workspace-demo .flint-application .reactive-page[data-adaptive-margins]:has(.reactive-relation) {--adaptive-left:24px;--adaptive-right:20px}
+}
+.space-sheet[data-mode=unfurled] .space-local {padding-inline:calc(30px + var(--paper-west,0px)) calc(30px + var(--paper-east,0px))}
+.space-sheet[data-mode=unfurled] .reactive-page[data-adaptive-margins] .liminal-frame.liminal-open {height:auto;max-height:none;grid-template-rows:auto auto minmax(min-content,1fr) auto;margin-inline:calc(-1 * var(--liminal-west)) calc(-1 * var(--liminal-east));grid-template-columns:var(--liminal-west) minmax(0,1fr) var(--liminal-east)}
+
+.workspace-demo .space-sheet[data-mode=unfurled] .reactive-page[data-adaptive-margins] {overflow:visible}
+
+.space-sheet[data-mode=unfurled] .reactive-page[data-adaptive-margins] .liminal-frame > .liminal-principal {padding-inline:0}
+/* Narrow, width-constrained frames can show side notes below the prose. */
+@container (max-width:600px) {
+  :is(.flint-application:not(.space-stage),.space-sheet[data-mode=constrained]) .reactive-page[data-adaptive-margins] .liminal-open:has(> :is(.liminal-east,.liminal-west)) {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto;max-height:none;height:auto
+  }
+  :is(.flint-application:not(.space-stage),.space-sheet[data-mode=constrained]) .reactive-page[data-adaptive-margins] .liminal-open > :is(.liminal-principal,.liminal-west,.liminal-east,.liminal-north,.liminal-south) {grid-column:1;padding-inline:0}
+  :is(.flint-application:not(.space-stage),.space-sheet[data-mode=constrained]) .reactive-page[data-adaptive-margins] .liminal-open > .liminal-north {grid-row:1}
+  :is(.flint-application:not(.space-stage),.space-sheet[data-mode=constrained]) .reactive-page[data-adaptive-margins] .liminal-open > .liminal-principal {grid-row:2}
+  :is(.flint-application:not(.space-stage),.space-sheet[data-mode=constrained]) .reactive-page[data-adaptive-margins] .liminal-open > .liminal-west {grid-row:3}
+  :is(.flint-application:not(.space-stage),.space-sheet[data-mode=constrained]) .reactive-page[data-adaptive-margins] .liminal-open > .liminal-east {grid-row:4}
+  :is(.flint-application:not(.space-stage),.space-sheet[data-mode=constrained]) .reactive-page[data-adaptive-margins] .liminal-open > .liminal-south {grid-row:5}
+}

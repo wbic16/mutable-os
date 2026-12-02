@@ -11,6 +11,9 @@ import { addFirstPageNote, type NoteSelection } from './commands';
 export interface LiminalHost {
   owner: BlockNode;
   title(edge: LiminalEdge): string;
+  count(edge: LiminalEdge): number;
+  shown(edge: LiminalEdge): boolean;
+  closeAll(): void;
   isOpen(edge: LiminalEdge): boolean;
   reveal(edge: LiminalEdge, noteId?: string, referent?: NoteOccurrence): void;
   ordinal(id: string): { edge: LiminalEdge; number: number; label: string } | undefined;
@@ -30,7 +33,7 @@ function hostRegistry(editor: ReactiveEditor) {
   if (!registry) registries.set(editor, registry = createStore<Record<string, (() => LiminalHost) | undefined>>({}));
   return registry;
 }
-function hostFor(editor: ReactiveEditor, key: string) {
+export function hostFor(editor: ReactiveEditor, key: string) {
   return hostRegistry(editor)[0][key]?.();
 }
 export function registerHost(editor: ReactiveEditor, host: LiminalHost) {
@@ -93,11 +96,11 @@ export function noteTargets(editor: ReactiveEditor, key: string, selection?: {an
   if (!owner || !keys.every(k => presentationEligible(editor, k) && (k === key || principalOwner(editor, k)?.key === owner.key))) return;
   if (isPage(owner.viewType)) {
     const host = hostFor(editor, owner.key);
-    if (host) return {title: host.title, add: (edge: LiminalEdge) => host.add(edge, captured), associate: () => host.pick(captured, [host])};
+    if (host) return {owner, captured, title: host.title, add: (edge: LiminalEdge) => host.add(edge, captured), associate: () => host.pick(captured, [host])};
     return;
   }
   if (!canCreateFirstPage(editor, owner)) return;
-  return {title: (edge: LiminalEdge) => edgeTitles[edge], add: (edge: LiminalEdge) => {
+  return {owner, captured, title: (edge: LiminalEdge) => edgeTitles[edge], add: (edge: LiminalEdge) => {
     const {page, id} = addFirstPageNote(editor, owner, edge, captured);
     editor.crossText.clear();
     queueMicrotask(() => {

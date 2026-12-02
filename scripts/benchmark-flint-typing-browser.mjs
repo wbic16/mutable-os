@@ -16,6 +16,8 @@
 // BENCHMARK_WEB_RESOURCES=false disables G; BENCHMARK_WEB_SOURCE=1 mounts a captured web preview.
 // BENCHMARK_ACADEMIC_SOURCE=1 mounts an OCR source beside the measured native paragraph.
 // BENCHMARK_MUTABLE_CLIPBOARD=false selects legacy clipboard routing for comparison.
+// BENCHMARK_PORTALS=1 qualifies a whole-block Portal against two isolated native files.
+// BENCHMARK_FLINT_PORTALS=false verifies ordinary Flint without the Portal affordance.
 // BENCHMARK_FLINT_RECENTS=false disables recent-document navigation history for comparison.
 // BENCHMARK_LIST_PREFIX=1 additionally measures matched conversion in the intact native Document.
 // BENCHMARK_TASK_PREFIX=1 measures the full fresh task continuation and final conversion.
@@ -32,8 +34,13 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
-import {trackObservers} from './qualify-liminal-flint.mjs';
+import {trackObservers, instrument} from './qualify-liminal-flint.mjs';
 let fixture=await readFile(process.env.BENCHMARK_DOCUMENT_PATH??'vaults/imported/documents/michelangelo-letters/1507-02-13-[a7a41cd3].ink');
+// Scrollspace qualification keeps the real Flint tab, vault binding and gateway.
+if (process.env.SCROLLSPACE_PARAGRAPHS) {
+ const {paragraphFixture} = await import('./qualify-scrollspace.mjs');
+ fixture = paragraphFixture(fixture, Number(process.env.SCROLLSPACE_PARAGRAPHS));
+}
 // The stress matrix seeds notes on an existing Page. Ordinary toolbar qualification
 // opens the historical letter as authored and exercises first-note Page creation.
 if (process.env.LIMINAL_MATRIX !== undefined) {
@@ -48,7 +55,9 @@ if (process.env.LIMINAL_MATRIX !== undefined) {
 const artifacts=process.env.BENCHMARK_OUTPUT??'/tmp/flint-typing';await mkdir(artifacts,{recursive:true});
 const profile=await mkdtemp(path.join(tmpdir(),'flint-integration-'));
 const qualifyNoteInput = process.env.BENCHMARK_LIMINAL === '1' && process.env.LIMINAL_INPUT === '1';
-const measureObservers = process.env.LIMINAL_MATRIX !== undefined || qualifyNoteInput;
+const occurrence = process.env.OCCURRENCE_CONDITION;
+const independent = occurrence === 'space-independent' || occurrence?.startsWith('culling-');
+const measureObservers = !!occurrence || process.env.LIMINAL_MATRIX !== undefined || qualifyNoteInput || process.env.SCROLLSPACE_QUALIFY === '1';
 const proofPlugin={
  name:'flint-integration-proof',
  resolveId(id){if(id==='/__flint-proof.js')return '\0flint-proof';},
@@ -62,12 +71,15 @@ const proofPlugin={
  import '/src/demo/workspace-demo.css';
  ${measureObservers ? '(' + trackObservers.toString() + ')();' : ''}
  const openSession=async()=>{
- const session=new WorkspaceSession(materializeLocalWorkspace({type:'workspace-block',children:[]}),{features:{semanticPivot:${process.env.BENCHMARK_PIVOT!=='false'},identityDomCharacterAddressing:${process.env.BENCHMARK_DOM_PRODUCTION==='1'?'window.__identityDom':process.env.BENCHMARK_IDENTITY_DOM!=='false'},residentCellBoundaries:${process.env.BENCHMARK_RESIDENT_CELLS!=='false'},compactCanonicalText:${process.env.BENCHMARK_COMPACT==='1'},glossGraphNavigation:${process.env.BENCHMARK_GLOSS_NAVIGATION!=='false'},glossArgumentExplorer:${process.env.BENCHMARK_GLOSS_ARGUMENT!=='false'},glossMermaidGraph:${process.env.BENCHMARK_GLOSS_MERMAID!=='false'},glossRelationshipAuthoring:${process.env.BENCHMARK_GLOSS_RELATIONSHIP_AUTHORING!=='false'},glossRelationships:${process.env.BENCHMARK_GLOSS_RELATIONSHIPS!=='false'},glossMode:${process.env.BENCHMARK_GLOSS!=='false'},scryProvisionalCells:${process.env.BENCHMARK_PROVISIONAL_SCRY!=='false'},autocompleteWorkstation:${process.env.BENCHMARK_AUTOCOMPLETE!=='false'},everydayWebResources:${process.env.BENCHMARK_EVERYDAY_WEB!=='false'},webResourceViewers:${process.env.BENCHMARK_WEB_RESOURCES!=='false'},deterministicAcademicResources:${process.env.BENCHMARK_DETERMINISTIC_ACADEMIC!=='false'},flintRecentDocuments:${process.env.BENCHMARK_FLINT_RECENTS!=='false'},webPublishing:${process.env.BENCHMARK_WEB_PUBLISHING!=='false'},applicationServices:${process.env.BENCHMARK_APPLICATION_SERVICES!=='false'},documentInterchange:${process.env.BENCHMARK_DOCUMENT_INTERCHANGE!=='false'},mutableClipboard:${process.env.BENCHMARK_MUTABLE_CLIPBOARD!=='false'},nativeDocumentPersistence:${!!process.env.BENCHMARK_VAULT_SIZE},nativeKnowledge:false,sqliteKnowledge:false,flintProbe:false,flintSceneChrome:true,annotationRangeEvents:${process.env.BENCHMARK_ANNOTATION_RANGE_EVENTS!=='false'},caretModes:${process.env.BENCHMARK_CARET_MODES!=='false'},standoffPropertyRendering:${process.env.BENCHMARK_STANDOFF_RENDERING!=='false'}}});
+ const session=new WorkspaceSession(materializeLocalWorkspace({type:'workspace-block',children:[]}),{features:{researchNavigation:${process.env.BENCHMARK_RESEARCH_NAVIGATION!=='0'},populatedSpaces:${process.env.BENCHMARK_POPULATED_SPACES!=='0'},minimizedFlintRelease:${process.env.BENCHMARK_RELEASE_FLINT ? process.env.BENCHMARK_RELEASE_FLINT !== '0' : occurrence !== 'space-hidden'},contextualPortals:${process.env.CONTEXTUAL_PORTALS!=='0'},flintPortals:${process.env.BENCHMARK_FLINT_PORTALS!=='false'},persistentScrollspace:${process.env.BENCHMARK_SCROLLSPACE !== '1' && process.env.BENCHMARK_PERSISTENT_SPACE !== '0'},scrollspace:${process.env.SCROLLSPACE_FLAG !== '0'},semanticPivot:${process.env.BENCHMARK_PIVOT!=='false'},identityDomCharacterAddressing:${process.env.BENCHMARK_DOM_PRODUCTION==='1'?'window.__identityDom':process.env.BENCHMARK_IDENTITY_DOM!=='false'},residentCellBoundaries:${process.env.BENCHMARK_RESIDENT_CELLS!=='false'},compactCanonicalText:${process.env.BENCHMARK_COMPACT==='1'},glossGraphNavigation:${process.env.BENCHMARK_GLOSS_NAVIGATION!=='false'},glossArgumentExplorer:${process.env.BENCHMARK_GLOSS_ARGUMENT!=='false'},glossMermaidGraph:${process.env.BENCHMARK_GLOSS_MERMAID!=='false'},glossRelationshipAuthoring:${process.env.BENCHMARK_GLOSS_RELATIONSHIP_AUTHORING!=='false'},glossRelationships:${process.env.BENCHMARK_GLOSS_RELATIONSHIPS!=='false'},glossMode:${process.env.BENCHMARK_GLOSS!=='false'},scryProvisionalCells:${process.env.BENCHMARK_PROVISIONAL_SCRY!=='false'},autocompleteWorkstation:${process.env.BENCHMARK_AUTOCOMPLETE!=='false'},everydayWebResources:${process.env.BENCHMARK_EVERYDAY_WEB!=='false'},webResourceViewers:${process.env.BENCHMARK_WEB_RESOURCES!=='false'},deterministicAcademicResources:${process.env.BENCHMARK_DETERMINISTIC_ACADEMIC!=='false'},flintRecentDocuments:${process.env.BENCHMARK_FLINT_RECENTS!=='false'},webPublishing:${process.env.BENCHMARK_WEB_PUBLISHING!=='false'},applicationServices:${process.env.BENCHMARK_APPLICATION_SERVICES!=='false'},documentInterchange:${process.env.BENCHMARK_DOCUMENT_INTERCHANGE!=='false'},mutableClipboard:${process.env.BENCHMARK_MUTABLE_CLIPBOARD!=='false'},nativeDocumentPersistence:${!!process.env.BENCHMARK_VAULT_SIZE},nativeKnowledge:false,sqliteKnowledge:false,flintProbe:false,flintSceneChrome:true,annotationRangeEvents:${process.env.BENCHMARK_ANNOTATION_RANGE_EVENTS!=='false'},caretModes:${process.env.BENCHMARK_CARET_MODES!=='false'},standoffPropertyRendering:${process.env.BENCHMARK_STANDOFF_RENDERING!=='false'}}});
  const editor=session.editor;
  const bank=editor.commands.insert({type:'workspace-object-bank-block',children:[]},{kind:'at',parentKey:session.projection.state.rootKey,index:0});
  const {admitNative}=await import('/src/persistence/native-resource.ts');
  admitNative(editor.repository,new Uint8Array(await (await fetch('/__letter')).arrayBuffer()),editor.repository.readState().placements[bank].contentKey);
- editor.commandRegistry.execute('flint.open',{targetKey:session.projection.state.rootKey,args:undefined});
+ if (${!!independent}) {
+   const original=window.fetch;
+   window.fetch=(url,init)=>String(url)==='/api/scrollspace/list' ? Promise.resolve(Response.json({Success:true,Data:{spaces:[]}})) : original(url,init);
+ } else editor.commandRegistry.execute('flint.open',{targetKey:session.projection.state.rootKey,args:undefined});
  const native=(await import('/src/persistence/native-session.ts')).nativeDocumentSession(editor);
  if(${!!process.env.BENCHMARK_VAULT_SIZE}){
    const id=${JSON.stringify(JSON.parse(fixture).resourceId)},location={folder:'benchmark',filename:'letter.ink'};
@@ -75,6 +87,7 @@ const proofPlugin={
    const listing={vault:'benchmark',folders:['benchmark'],documents:[...Array.from({length:${Number(process.env.BENCHMARK_VAULT_SIZE)||0}},(_,i)=>({resourceId:'unopened-'+i,title:'Unopened letter '+i,location:{folder:'benchmark',filename:'letter-'+i+'.ink'},state:'paired'})),{resourceId:id,title:'Michelangelo letter',location,state:'paired'}],markdown:[],diagnostics:[],operations:[],readOnly:false,complete:true};
    native.defaultVault=async()=> 'benchmark';native.establishVault=async()=>({vault:'benchmark'});native.browseVault=async()=>listing;native.discoverVault=async()=>listing;
  }
+ if (${!!independent}) await editor.commandRegistry.execute('scrollspace.open',{targetKey:session.projection.state.rootKey,args:{documentId:${JSON.stringify(JSON.parse(fixture).resourceId)},vaultRoot:'benchmark'}});
  const win=Object.values(session.projection.state.nodes).find(n=>n.viewType==='window-block');
  editor.commands.setPayloadField(win.key,'metadata',{...JSON.parse(JSON.stringify(win.payload.metadata)),size:{w:1450,h:920},position:{x:25,y:25}});
  const host=document.getElementById('root');host.className='workspace-demo workspace-demo--canonical';
@@ -89,27 +102,37 @@ const proofPlugin={
  `;},
  configureServer(server){server.middlewares.use(async(req,res,next)=>{if(req.url==='/__letter'){res.setHeader('Content-Type','application/json');res.end(fixture);return;}if(req.url!=='/__flint-integration')return next();res.setHeader('Content-Type','text/html');res.end(await server.transformIndexHtml(req.url,'<html><body><div id="root"></div><script type="module" src="/__flint-proof.js"></script></body></html>'));});}
 };
+const portalStorage=(process.env.BENCHMARK_PORTALS==='1' || process.env.PORTAL_PHASE_1A==='1') ? await (await import('./qualify-flint-portals.mjs')).portalStorageFixture(profile) : undefined;
 const production=process.env.BENCHMARK_DOM_PRODUCTION==='1';
 const vite=production
   ? await (await import('../experiments/dom-addressing/production.mjs')).serveProduction(proofPlugin,fixture,profile)
-  : await createServer({plugins:[proofPlugin],server:{host:'127.0.0.1',port:0,hmr:false,watch:{ignored:()=>true}}});
+  : await createServer({plugins:[proofPlugin,...(portalStorage?[portalStorage.plugin]:[])],server:{host:'127.0.0.1',port:0,hmr:false,watch:{ignored:()=>true}}});
+if(portalStorage)await portalStorage.connect(vite);
 if(!production)await vite.listen();
+if (process.env.SCROLLSPACE_FIREFOX_MODULE) {
+ try {
+   const {qualifyFirefox}=await import('./qualify-scrollspace.mjs');
+   await qualifyFirefox(process.env.SCROLLSPACE_FIREFOX_MODULE,`http://127.0.0.1:${vite.httpServer.address().port}/__flint-integration`,artifacts);
+ } finally {await vite.close();await rm(profile,{recursive:true,force:true});}
+ process.exit(0);
+}
 const chrome=spawn(process.env.CHROME_BIN??'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',[...(process.env.BENCHMARK_HEADED==='1'?[]:['--headless=new']),'--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows',...(process.env.BENCHMARK_NATIVE_GPU==='1'?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader']),'--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank']);
 let socket,serviceLoad;
 try{
- const endpoint=await new Promise((resolve,reject)=>{let out='';chrome.stderr.on('data',b=>{out+=b;const m=out.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(m)resolve(m[1]);});chrome.once('error',reject);setTimeout(()=>reject(Error('Chrome timeout')),15000).unref();});
+ const endpoint=await new Promise((resolve,reject)=>{let out='';chrome.stderr.on('data',b=>{out+=b;const m=out.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(m)resolve(m[1]);});chrome.once('error',reject);setTimeout(()=>reject(Error('Chrome timeout')),occurrence?60000:15000).unref();});
  socket=new WebSocket(endpoint);await new Promise(r=>socket.addEventListener('open',r,{once:true}));
  let id=0;const pending=new Map(),errors=[];
- socket.addEventListener('message',event=>{const m=JSON.parse(event.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails);});
- const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const n=++id;const timer=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout '+method));},process.env.BENCHMARK_CELL_QUALIFICATION==='1'?180000:45000);pending.set(n,{resolve:v=>{clearTimeout(timer);resolve(v);},reject:e=>{clearTimeout(timer);reject(e);}});socket.send(JSON.stringify({id:n,method,params,...(sessionId?{sessionId}:{})}));});
+ socket.addEventListener('message',event=>{const m=JSON.parse(event.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}if(m.method==='Runtime.exceptionThrown'){errors.push(m.params.exceptionDetails);if(process.env.PORTAL_PHASE_1A||occurrence)console.error(m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);}});
+ const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const n=++id;const timer=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout '+method));},(occurrence || process.env.BENCHMARK_CELL_QUALIFICATION==='1')?180000:45000);pending.set(n,{resolve:v=>{clearTimeout(timer);resolve(v);},reject:e=>{clearTimeout(timer);reject(e);}});socket.send(JSON.stringify({id:n,method,params,...(sessionId?{sessionId}:{})}));});
  const {targetId}=await send('Target.createTarget',{url:'about:blank'}),{sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
  const evaluate=async expression=>{const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId);if(result.exceptionDetails)throw Error(JSON.stringify(result.exceptionDetails));return result.result.value;};
- const wait=condition=>evaluate(`(async()=>{for(let i=0;i<300;i++){if(${condition})return;await new Promise(r=>setTimeout(r,50));}throw Error('Timed out: '+${JSON.stringify(condition)})})()`);
- await send('Page.bringToFront',{},sessionId);await send('Runtime.enable',{},sessionId);await send('Emulation.setDeviceMetricsOverride',{width:1500,height:990,deviceScaleFactor:1,mobile:false},sessionId);
+ const wait=condition=>evaluate(`(async()=>{for(let i=0;i<${occurrence?1200:300};i++){if(${condition})return;await new Promise(r=>setTimeout(r,50));}throw Error('Timed out: '+${JSON.stringify(condition)}+' '+JSON.stringify({ready:document.readyState,proof:!!window.proof,body:document.body?.innerText?.slice(-700),resources:performance.getEntriesByType('resource').length}))})()`);
+ await send('Page.bringToFront',{},sessionId);await send('Runtime.enable',{},sessionId);await send('Emulation.setDeviceMetricsOverride',{width:occurrence?3100:1500,height:990,deviceScaleFactor:1,mobile:false},sessionId);
  await send('Page.navigate',{url:`http://127.0.0.1:${vite.httpServer.address().port}/__flint-integration`},sessionId);
- await wait("window.proof && document.querySelector('.flint-compact .reactive-standoff-flow')");
- const bind=`proof.root=proof.host.querySelector('.flint-application');proof.view=[...proof.editor.projections.values()].find(v=>v!==proof.session.projection);proof.text=Object.values(proof.view.state.nodes).filter(n=>n.viewType==='standoff-editor-block'&&proof.editor.mounts.get(n.key)).sort((a,b)=>b.inlineContent.length-a.inlineContent.length)[0];proof.mount=proof.editor.mounts.get(proof.text.key);proof.flow=proof.mount.root.querySelector('.reactive-standoff-flow')??proof.mount.root;proof.editor.focus.request(proof.text.key);proof.mount.restoreInlineSelection({anchor:100,head:100});`;
+ await wait(independent ? "window.proof && document.querySelector('.persistent-space .reactive-standoff-flow')" : "window.proof && document.querySelector('.flint-compact .reactive-standoff-flow')");
+ const bind=`proof.root=proof.host.querySelector('${independent ? '.persistent-space' : '.flint-application'}');proof.view=[...proof.editor.projections.values()].find(v=>v!==proof.session.projection);proof.text=Object.values(proof.view.state.nodes).filter(n=>n.viewType==='standoff-editor-block'&&proof.editor.mounts.get(n.key)).sort((a,b)=>b.inlineContent.length-a.inlineContent.length)[0];proof.mount=proof.editor.mounts.get(proof.text.key);proof.flow=proof.mount.root.querySelector('.reactive-standoff-flow')??proof.mount.root;proof.editor.focus.request(proof.text.key);proof.mount.restoreInlineSelection({anchor:100,head:100});`;
  await evaluate(bind);
+ if(process.env.BENCHMARK_FLINT_PORTALS==='false')assert.equal(await evaluate("!!proof.root.querySelector('.flint-portals')"),false);
  if(process.env.BENCHMARK_CELL_INVENTORY==='1')await evaluate(`(async()=>{
    const {liveDocumentEntities}=await import('/src/application/live-document-entities.ts');
    const root=proof.view.state.nodes[proof.view.state.rootKey];
@@ -120,7 +143,7 @@ try{
  if(process.env.BENCHMARK_EVERYDAY_SOURCE==='1'){await evaluate(`proof.editor.commands.insert({id:crypto.randomUUID(),type:'mutable/web-resource-block',web:{version:1,snapshotId:crypto.randomUUID(),source:'mutable-file:Calendar.ics',capturedAt:'2026-10-19T00:00:00Z',asset:{kind:'managed',cavernId:'benchmark',assetId:'sha256:'+'a'.repeat(64)},projection:{provider:'calendar',status:'captured',title:'Retained event collection',diagnostics:[],everyday:{version:1,identity:{type:'local-file'},fields:[],items:Array.from({length:25},(_,i)=>({title:'Event '+i,fields:[{label:'Start',value:'2026-10-20T10:00:00 Australia/Brisbane',provenance:'VEVENT/DTSTART'}]}))}}}},{kind:'after',anchorKey:proof.text.key});`);await wait('document.querySelector(".web-resource-card")');}
  if(process.env.BENCHMARK_WEB_SOURCE==='1'){await evaluate(`proof.editor.commands.insert({id:crypto.randomUUID(),type:'mutable/web-resource-block',web:{version:1,snapshotId:crypto.randomUUID(),source:'https://example.org/benchmark',capturedAt:'2026-10-19T00:00:00Z',asset:{kind:'managed',cavernId:'benchmark',assetId:'sha256:'+'a'.repeat(64)},projection:{provider:'web',status:'captured',title:'Retained preview',description:'No remote work while typing.',diagnostics:[]}}},{kind:'after',anchorKey:proof.text.key});`);await wait('document.querySelector(".web-resource-card")');}
  if(process.env.BENCHMARK_ACADEMIC_SOURCE==='1'){await evaluate(`(async()=>{const {alto}=await import('/src/academic/fixtures.ts'),{parseOcr}=await import('/src/academic/ocr.ts');proof.editor.commands.insert({id:crypto.randomUUID(),type:'mutable/academic-resource-block',academicArchive:true,academic:{version:1,kind:'deterministic',snapshotId:crypto.randomUUID(),resourceId:'benchmark-source',source:'benchmark.alto',endpoint:'local-file',retrievedAt:'2026-10-19T00:00:00Z',asset:{kind:'managed',cavernId:'benchmark',assetId:'sha256:'+'a'.repeat(64)},format:'alto',projection:JSON.parse(JSON.stringify(parseOcr(alto)))}},{kind:'after',anchorKey:proof.text.key});})()`);await wait('document.querySelector(".mutable-academic-resource")');}
- if(process.env.BENCHMARK_VAULT_SIZE)await wait("proof.root.querySelectorAll('.flint-tree-document').length>0");
+ if(!independent && process.env.BENCHMARK_VAULT_SIZE)await wait("proof.root.querySelectorAll('.flint-tree-document').length>0");
  await evaluate('new Promise(r=>setTimeout(r,300))');
  if(process.env.BENCHMARK_GLOSS_PRESENTATION==='1'){
   await evaluate(`document.querySelector('[aria-label="Gloss Mode"]').click()`);await wait('document.querySelector(".gloss-register-row")');
@@ -206,7 +229,7 @@ try{
    }
    const stats=values=>{const xs=[...values];xs.sort((a,b)=>a-b);return {median:xs[Math.floor(xs.length/2)],p95:xs[Math.floor(xs.length*.95)],max:xs.at(-1)}};
    window.fetch=request;window.Worker=OriginalWorker;proof.native.status=status;editor.repository.snapshot=snapshot;
-   return {rawSamples:${process.env.BENCHMARK_CELL_QUALIFICATION==='1'}?{sync,settled,frames}:undefined,argumentWork:argUI?Object.fromEntries(Object.keys(argBefore).map(k=>[k,argUI[k]-argBefore[k]])):null,diagramWork:graphUI?{generations:graphUI.generations-uiBefore.generations,renders:graphUI.renders-uiBefore.renders}:null,graphWork:graph?Object.fromEntries(Object.entries(graph.diagnostics).map(([k,v])=>[k,v-graphBefore[k]])):null,lerOpen:!!document.querySelector('.ler-instrument'),lerReads:proof.lerReads??0,lerSearches:proof.lerSearches??0,webViews:document.querySelectorAll('.web-resource-card').length,workerStarts,academicViews:document.querySelectorAll('.mutable-academic-resource').length,serviceRequests,pointerSpotlight:editor.pointerSpotlight.active(),caretMode:editor.caretModes.active(),characters:before.length,paragraphs:proof.root.querySelectorAll('.reactive-standoff-flow').length,sync:stats(sync),settled:stats(settled),queuedCaret:stats(queued),frame:stats(frames),snapshots,statusReads,vaultRows:proof.root.querySelectorAll('.flint-tree-document').length,restored:mount.captureText()===before};
+   return {rawSamples:${process.env.BENCHMARK_CELL_QUALIFICATION==='1'||process.env.SCROLLSPACE_COMPARE==='1'}?{sync,settled,frames,queued}:undefined,argumentWork:argUI?Object.fromEntries(Object.keys(argBefore).map(k=>[k,argUI[k]-argBefore[k]])):null,diagramWork:graphUI?{generations:graphUI.generations-uiBefore.generations,renders:graphUI.renders-uiBefore.renders}:null,graphWork:graph?Object.fromEntries(Object.entries(graph.diagnostics).map(([k,v])=>[k,v-graphBefore[k]])):null,lerOpen:!!document.querySelector('.ler-instrument'),lerReads:proof.lerReads??0,lerSearches:proof.lerSearches??0,webViews:document.querySelectorAll('.web-resource-card').length,workerStarts,academicViews:document.querySelectorAll('.mutable-academic-resource').length,serviceRequests,pointerSpotlight:editor.pointerSpotlight.active(),caretMode:editor.caretModes.active(),characters:before.length,paragraphs:proof.root.querySelectorAll('.reactive-standoff-flow').length,sync:stats(sync),settled:stats(settled),queuedCaret:stats(queued),frame:stats(frames),snapshots,statusReads,vaultRows:proof.root.querySelectorAll('.flint-tree-document').length,restored:mount.captureText()===before};
  })()`);
  if(process.env.LIMINAL_MATRIX!==undefined)await (await import('./qualify-liminal-flint.mjs')).qualifyLiminal({
    evaluate,sampleTyping,send,sessionId,artifacts,count:Number(process.env.LIMINAL_MATRIX)
@@ -257,7 +280,77 @@ try{
  }
  const metricsBefore=qualify?await metrics():undefined;
  const stopTrace=process.env.BENCHMARK_CELL_TRACE==='1' ? await (await import('../experiments/lightweight-cells/qualification/trace.mjs')).traceTyping(socket,send,samplesPerTrial) : undefined;
+ if (process.env.BENCHMARK_SCROLLSPACE === '1') {
+   const {enterScrollspace} = await import('./qualify-scrollspace.mjs');
+   await enterScrollspace({evaluate,wait});
+ }
+ if(process.env.BENCHMARK_PORTALS==='1') await (await import('./qualify-flint-portals.mjs')).preparePortals({evaluate,wait});
+ if (!independent && process.env.BENCHMARK_PERSISTENT_SPACE === '1') {
+   // Only discovery is stubbed here, as it is for the synthetic Explorer rows.
+   await evaluate(`{
+     const fetchOriginal=window.fetch;
+     window.fetch=(url,init)=>String(url)==='/api/scrollspace/list'
+       ? Promise.resolve(Response.json({Success:true,Data:{spaces:[]}})) : fetchOriginal(url,init);
+     proof.root.querySelector('.scrollspace-enter').click();
+   }`);
+   await wait("document.querySelector('.persistent-space .reactive-standoff-flow')");
+   await evaluate(`{
+     const s=proof.editor.documentSessions.sessions().find(s=>s.host.port?.kind==='scrollspace');
+     proof.view=s.projection;
+     proof.text=proof.view.nodeForPlacement(proof.text.placementKey);
+     proof.mount=proof.editor.mounts.get(proof.text.key);
+     proof.flow=proof.mount.focusElement;
+     proof.editor.focus.request(proof.text.key);proof.flow.focus();proof.mount.restoreInlineSelection({anchor:100,head:100});
+   }`);
+ }
+ if (occurrence?.startsWith('culling-')) {
+   const count=Number(occurrence.slice('culling-'.length));
+   await evaluate(`(async()=>{
+     const {prototype}=await import('/experiments/scrollspace-culling/prototype.tsx');
+     const s=proof.editor.documentSessions.sessions()[0];
+     proof.distant=Array.from({length:${count}},(_,i)=>({id:'distant-'+i,resourceId:s.sourceDocumentId,x:(i+1)*-2000,y:(i+1)*1500}));
+     proof.culling=prototype(proof.editor,proof.session.projection,proof.distant);
+     proof.visibilityBefore=proof.culling.visibilityPasses();
+     if(proof.culling.host.children.length) throw Error('Distant surfaces unexpectedly live');
+   })()`);
+ }
+ let occurrenceState,occurrenceMetrics;
+ if(occurrence){
+   const {prepareOccurrence,startOccurrenceAttribution}=await import('./qualify-shared-occurrences.mjs');
+   occurrenceState=await evaluate('('+prepareOccurrence.toString()+')('+JSON.stringify(occurrence)+')');
+   await send('Performance.enable',{},sessionId);
+   occurrenceMetrics=await metrics();
+   occurrenceState.dom=await send('Memory.getDOMCounters',{},sessionId);
+   await evaluate('('+startOccurrenceAttribution.toString()+')('+JSON.stringify(process.env.OCCURRENCE_STACKS==='1')+')');
+ }
+ const scrollspaceComparison = process.env.SCROLLSPACE_COMPARE === '1';
+ if (scrollspaceComparison) {
+   const {monitorVaultRows}=await import('./qualify-scrollspace.mjs');
+   await evaluate('('+instrument.toString()+')();('+monitorVaultRows.toString()+')()');
+ }
  const result=await sampleTyping();
+ if (scrollspaceComparison) {
+   result.work = await evaluate('proof.finishCounters()');
+   result.vaultWork = await evaluate('proof.finishVaultRows()');
+   if (process.env.BENCHMARK_VAULT_SIZE) assert.equal(result.vaultWork.rows,independent ? 0 : Number(process.env.BENCHMARK_VAULT_SIZE));
+   assert.equal(result.vaultWork.calls.length,0);
+   assert.equal(result.vaultWork.updates,0);
+   assert.equal(result.work.referenceRebuilds,0);
+   assert.equal(result.work.boundedInlineCommits,result.rawSamples.sync.length);
+   assert.equal(result.work.projectionRebuilds,0);
+   assert.equal(result.work.unrelatedAnnotationReads,0);
+   assert.equal(result.work.unrelatedPayloadReads,0);
+   if(occurrence){
+     const after=await metrics();
+     result.occurrence={condition:occurrence,...occurrenceState,work:await evaluate('proof.endOccurrence()'),
+       browser:Object.fromEntries(['LayoutCount','LayoutDuration','RecalcStyleCount','RecalcStyleDuration','ScriptDuration'].map(k=>[k,after[k]-occurrenceMetrics[k]]))};
+     if(independent || occurrence==='space-released') {
+       assert.equal(result.occurrence.work.sessionInventories,0,'Typing must not enumerate document sessions');
+       assert.equal(result.occurrence.work.peerDom,0,'Typing must leave distant and released papers untouched');
+     }
+   }
+   result.warm = await sampleTyping();
+ }
  if(stopTrace)await writeFile(path.join(artifacts,'trace.json'),JSON.stringify(await stopTrace()));
  if(qualify){
    result.environment={browser:(await send('Browser.getVersion')).product,runtime:process.version,production};
@@ -342,12 +435,29 @@ try{
  }
  const before=await evaluate('proof.mount.captureText()');
  await evaluate('proof.mount.restoreInlineSelection({anchor:100,head:100})');
- const burst=longProbe?'XY':'Quick typing test';
+ const burst=longProbe||occurrence?'XY':'Quick typing test';
  for(const character of burst)await send('Input.insertText',{text:character},sessionId);
  assert.equal(await evaluate('proof.mount.captureText()'),[...before].slice(0,100).join('')+burst+[...before].slice(100).join(''));
  await evaluate(`for(let i=0;i<${[...burst].length};i++)proof.editor.repository.undo()`);
  assert.equal(await evaluate('proof.mount.captureText()'),before);
  console.log('Real Chrome character input and undo: passed');
+ if (occurrence?.startsWith('culling-')) {
+   const {checkCulling,checkIndependentSources}=await import('./qualify-space-culling.mjs');
+   const data=await evaluate('('+checkCulling.toString()+')()');
+   if (process.env.SCROLLSPACE_PARAGRAPHS) data.independentSources=await evaluate('('+checkIndependentSources.toString()+')()');
+   await writeFile(path.join(artifacts,'culling.json'),JSON.stringify(data,null,2));
+ }
+ if(process.env.OCCURRENCE_LIFETIME==='1'){
+   const result=await (await import('./qualify-shared-occurrences.mjs')).qualifyOccurrenceRelease({evaluate,send,sessionId});
+   await writeFile(path.join(artifacts,'lifetime.json'),JSON.stringify(result,null,2));
+ }
+ if(process.env.PORTAL_PHASE_1A==='1') await (await import('./qualify-contextual-portals.mjs')).qualify({evaluate,wait,send,sessionId,artifacts,storage:portalStorage});
+ if(process.env.BENCHMARK_PORTALS==='1') await (await import('./qualify-flint-portals.mjs')).qualifyPortals({evaluate,wait,send,sessionId,artifacts,storage:portalStorage});
+ if (process.env.SCROLLSPACE_QUALIFY === '1') {
+   const {qualifyScrollspace} = await import('./qualify-scrollspace.mjs');
+   await qualifyScrollspace({evaluate,wait,send,sessionId,artifacts});
+ }
+
  if(process.env.BENCHMARK_LIMINAL==='1'){
    async function clickNote(label, anchor, head) {
      const point=await evaluate(`(()=>{

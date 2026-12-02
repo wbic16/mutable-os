@@ -8,7 +8,7 @@ export const toolsets: readonly Toolset[] = ["Typography", "Annotations", "Visua
 export interface CompactTool {
   id: string;
   label: string;
-  glyph: string;
+  glyph: JSX.Element;
   description?: string;
   toolset: Toolset;
   width?: number;
@@ -102,6 +102,7 @@ export function CompactToolbar(props: {
   };
   onMount(() => {
     const measure = () => {
+      if (ownerVisible() === false) return;
       // Move keyboard focus to More if a resize removes the focused command.
       const active = document.activeElement as HTMLElement | null;
       const wasInside = root.contains(active);
@@ -110,7 +111,8 @@ export function CompactToolbar(props: {
       if (id && !persistent().some(tool => tool.id === id) && !current().slice(0, visibleCount()).some(tool => tool.id === id) && wasInside) moreButton.focus();
     };
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
-    observer?.observe(strip); measure();
+    if (observer) { observer.observe(strip); measure(); }
+    else createEffect(() => { if (ownerVisible() !== false) untrack(measure); });
     const outside = (event: PointerEvent) => {
       if (panel() && !root.contains(event.target as Node) && !popup?.contains(event.target as Node)) close();
     };

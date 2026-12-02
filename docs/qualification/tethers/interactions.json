@@ -1,0 +1,51 @@
+{
+  "cancel": true,
+  "independentSaves": true,
+  "draftInputGuard": true,
+  "constrainedReveal": true,
+  "duplicateAnchorRecovery": true,
+  "manualAnchorSave": true,
+  "reopen": true,
+  "sourceEdits": true,
+  "movesAndSplits": true,
+  "deletedAnchorUndoRedo": true,
+  "readOnlyReuseAndRefusal": true,
+  "transformations": true,
+  "overview": true,
+  "missingOccurrence": true,
+  "relinkToSticky": true,
+  "revealExact": true,
+  "spatialUndoRedo": true,
+  "manifest": {
+    "id": "33e4ee37-8359-4d46-99fd-9871aee8d547",
+    "a": {
+      "binding": "logical",
+      "target": {
+        "kind": "passage",
+        "documentId": "a7a41cd3-1528-4d86-9d74-5588a1ca7fa8",
+        "blockId": "cfaa2f28-a2b4-424d-b6a2-c51934cf536c",
+        "placementId": "legacy:a7a41cd3-1528-4d86-9d74-5588a1ca7fa8:placement:96cff957-6eda-4b4c-b7f8-0d167071dae3",
+        "anchorId": "46afc582-59d5-4fc5-8797-ad0ed773de51"
+      },
+      "preferredOccurrenceId": "218f849d-84e2-477c-9425-ba1d65b4e32d"
+    },
+    "b": {
+      "binding": "occurrence",
+      "occurrenceId": "card"
+    },
+    "label": "Compare these accounts",
+    "position": 0.5,
+    "style": {
+      "colour": "#566b74",
+      "width": 2,
+      "stroke": "solid",
+      "routing": "orthogonal",
+      "marker": "arrow",
+      "font": "system-ui",
+      "fontSize": 14,
+      "textColour": "#30434a",
+      "align": "middle"
+    },
+    "visible": true
+  }
+}

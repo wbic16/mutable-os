@@ -1,3 +1,4 @@
+import { remapGhostProvenance } from '../features/ghosts/model';
 import { anchorType } from '../features/liminal/model';
 import {assertScopedSemanticCopy,assertSemanticFragmentDefinitions} from './scoped-semantic-copy';
 import {copyGlossIdentities} from "../features/gloss/relationships";
@@ -26,10 +27,12 @@ export function remapKnownBlockReferences(payload: JsonObject, ids: ReadonlyMap<
   const remap = (value: unknown) => {
     if (!value || typeof value !== "object") return;
     const property = value as JsonObject;
-    if ((property.type === "codex/block-reference" || property.type === anchorType) && typeof property.value === "string" && ids.has(property.value)) {
+    remapGhostProvenance(property,ids);
+    if ((property.type === "codex/block-reference" || property.type === anchorType || property.type === 'text/ghost' || property.type === 'text/restored-from') && typeof property.value === "string" && ids.has(property.value)) {
       property.value = ids.get(property.value);
     }
   };
+  remapGhostProvenance(payload,ids);
   remap(payload);
   for (const field of ["standoffProperties", "blockProperties"]) {
     if (Array.isArray(payload[field])) payload[field].forEach(remap);

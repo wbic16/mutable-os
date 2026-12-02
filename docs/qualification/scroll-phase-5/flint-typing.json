@@ -1,0 +1,278 @@
+{
+  "fixture": "Michelangelo 1507-02-13",
+  "vaultRowsInFixture": 1000,
+  "preChangeCommit": "dbe39bb",
+  "archivedPhase4": {
+    "characters": 499,
+    "paragraphs": 8,
+    "sync": {
+      "median": 1.100000023841858,
+      "p95": 1.899999976158142,
+      "max": 5.300000011920929
+    },
+    "frame": {
+      "median": 20,
+      "p95": 48.5,
+      "max": 74.89999997615814
+    },
+    "snapshots": 0,
+    "serviceRequests": 0,
+    "statusReads": 0,
+    "vaultRows": 0,
+    "restored": true,
+    "condition": "space-independent",
+    "warm": {
+      "sync": {
+        "median": 1.100000023841858,
+        "p95": 1.300000011920929,
+        "max": 1.399999976158142
+      },
+      "frame": {
+        "median": 19.799999952316284,
+        "p95": 68.90000003576279,
+        "max": 79.39999997615814
+      },
+      "snapshots": 0,
+      "statusReads": 0,
+      "serviceRequests": 0,
+      "vaultRows": 0,
+      "restored": true
+    }
+  },
+  "concurrentPhase5": {
+    "characters": 499,
+    "paragraphs": 8,
+    "sync": {
+      "median": 2.300000011920929,
+      "p95": 4.099999964237213,
+      "max": 6.600000023841858
+    },
+    "frame": {
+      "median": 34.19999998807907,
+      "p95": 154.5999999642372,
+      "max": 245.5
+    },
+    "snapshots": 0,
+    "serviceRequests": 0,
+    "statusReads": 0,
+    "vaultRows": 0,
+    "restored": true,
+    "condition": "space-independent",
+    "warm": {
+      "sync": {
+        "median": 2.300000011920929,
+        "p95": 2.699999988079071,
+        "max": 2.899999976158142
+      },
+      "frame": {
+        "median": 35.10000002384186,
+        "p95": 40.30000001192093,
+        "max": 42.39999997615814
+      },
+      "snapshots": 0,
+      "statusReads": 0,
+      "serviceRequests": 0,
+      "vaultRows": 0,
+      "restored": true
+    }
+  },
+  "pairedRuns": [
+    {
+      "order": [
+        "after",
+        "before"
+      ],
+      "before": {
+        "characters": 499,
+        "paragraphs": 8,
+        "sync": {
+          "median": 2.100000023841858,
+          "p95": 4.600000023841858,
+          "max": 7.800000011920929
+        },
+        "frame": {
+          "median": 31.19999998807907,
+          "p95": 128.10000002384186,
+          "max": 162.80000001192093
+        },
+        "snapshots": 0,
+        "serviceRequests": 0,
+        "statusReads": 0,
+        "vaultRows": 0,
+        "restored": true,
+        "condition": "space-independent",
+        "warm": {
+          "sync": {
+            "median": 2,
+            "p95": 2.400000035762787,
+            "max": 2.400000035762787
+          },
+          "frame": {
+            "median": 31.5,
+            "p95": 35.09999996423721,
+            "max": 35.19999998807907
+          },
+          "snapshots": 0,
+          "statusReads": 0,
+          "serviceRequests": 0,
+          "vaultRows": 0,
+          "restored": true
+        }
+      },
+      "after": {
+        "characters": 499,
+        "paragraphs": 8,
+        "sync": {
+          "median": 2.300000011920929,
+          "p95": 3.800000011920929,
+          "max": 7.399999976158142
+        },
+        "frame": {
+          "median": 31.900000035762787,
+          "p95": 189,
+          "max": 197.80000001192093
+        },
+        "snapshots": 0,
+        "serviceRequests": 0,
+        "statusReads": 0,
+        "vaultRows": 0,
+        "restored": true,
+        "condition": "space-independent",
+        "warm": {
+          "sync": {
+            "median": 2.199999988079071,
+            "p95": 2.599999964237213,
+            "max": 2.800000011920929
+          },
+          "frame": {
+            "median": 33,
+            "p95": 63,
+            "max": 130.89999997615814
+          },
+          "snapshots": 0,
+          "statusReads": 0,
+          "serviceRequests": 0,
+          "vaultRows": 0,
+          "restored": true
+        }
+      }
+    },
+    {
+      "order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "characters": 499,
+        "paragraphs": 8,
+        "sync": {
+          "median": 2.399999976158142,
+          "p95": 4.199999988079071,
+          "max": 9.600000023841858
+        },
+        "frame": {
+          "median": 33.69999998807907,
+          "p95": 177.60000002384186,
+          "max": 195.19999998807907
+        },
+        "snapshots": 0,
+        "serviceRequests": 0,
+        "statusReads": 0,
+        "vaultRows": 0,
+        "restored": true,
+        "condition": "space-independent",
+        "warm": {
+          "sync": {
+            "median": 2.100000023841858,
+            "p95": 2.5,
+            "max": 2.5
+          },
+          "frame": {
+            "median": 33,
+            "p95": 39.700000047683716,
+            "max": 42.5
+          },
+          "snapshots": 0,
+          "statusReads": 0,
+          "serviceRequests": 0,
+          "vaultRows": 0,
+          "restored": true
+        }
+      },
+      "after": {
+        "characters": 499,
+        "paragraphs": 8,
+        "sync": {
+          "median": 2.100000023841858,
+          "p95": 4.800000011920929,
+          "max": 9.800000011920929
+        },
+        "frame": {
+          "median": 31.5,
+          "p95": 120.5,
+          "max": 291
+        },
+        "snapshots": 0,
+        "serviceRequests": 0,
+        "statusReads": 0,
+        "vaultRows": 0,
+        "restored": true,
+        "condition": "space-independent",
+        "warm": {
+          "sync": {
+            "median": 2.199999988079071,
+            "p95": 2.600000023841858,
+            "max": 2.600000023841858
+          },
+          "frame": {
+            "median": 33.10000002384186,
+            "p95": 43.69999998807907,
+            "max": 55.69999998807907
+          },
+          "snapshots": 0,
+          "statusReads": 0,
+          "serviceRequests": 0,
+          "vaultRows": 0,
+          "restored": true
+        }
+      }
+    }
+  ],
+  "magneticRefinement": {
+    "condition": "space-independent",
+    "characters": 499,
+    "paragraphs": 8,
+    "sync": {
+      "median": 2.600000023841858,
+      "p95": 4.199999988079071,
+      "max": 11.700000047683716
+    },
+    "frame": {
+      "median": 37.10000002384186,
+      "p95": 283.89999997615814,
+      "max": 446.39999997615814
+    },
+    "snapshots": 0,
+    "statusReads": 0,
+    "serviceRequests": 0,
+    "vaultRows": 0,
+    "restored": true,
+    "warm": {
+      "sync": {
+        "median": 2.299999952316284,
+        "p95": 2.699999988079071,
+        "max": 2.899999976158142
+      },
+      "frame": {
+        "median": 37.5,
+        "p95": 49.09999996423721,
+        "max": 49.90000003576279
+      },
+      "snapshots": 0,
+      "statusReads": 0,
+      "serviceRequests": 0,
+      "vaultRows": 0,
+      "restored": true
+    }
+  }
+}

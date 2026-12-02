@@ -1,3 +1,5 @@
+import {portalCreationFeature} from '../features/portals/context';
+import {createPersistentSpaceFeature} from '../features/scrollspace/application';
 import {createPivotFeature} from '../features/pivot';
 import { createQuillFeature, type QuillPresentationHost } from './quill';
 import { createTeiImportFeature } from '../features/tei-import';
@@ -34,12 +36,15 @@ export function registerApplicationViews(editor: ReactiveEditor, presentation?: 
   registerCoreViews(editor, editor.features.documentFormats ? FormattedDocumentView : undefined);
   // Retain readability of saved placeholder windows even when shortcuts are off.
   editor.featureHost.activate(createDesktopPlaceholderFeature(editor));
+  if (editor.features.scrollspace && editor.features.persistentScrollspace && editor.features.nativeDocumentPersistence && editor.documentSessions) editor.featureHost.activate(createPersistentSpaceFeature(editor));
   if (editor.features.cardex) editor.featureHost.activate(createCardexFeature(editor));
   if (editor.features.thesis) editor.featureHost.activate(createThesisFeature(editor));
   if (editor.features.dialectic) editor.featureHost.activate(createDialecticFeature(editor));
   if (editor.features.folioSemanticReading) editor.featureHost.activate(createFolioFeature(editor));
   if (editor.features.phosphor) editor.featureHost.activate(createPhosphorFeature(editor));
   if (editor.features.quill) editor.featureHost.activate(createQuillFeature(editor, presentation));
+  const portalHostEnabled = editor.features.flint || (editor.features.populatedSpaces && editor.features.scrollPortals);
+  if (portalHostEnabled && editor.features.flintPortals && editor.features.contextualPortals) editor.featureHost.activate(portalCreationFeature(editor));
   if (editor.features.flint) editor.featureHost.activate(createFlintFeature(scope => documentApplicationCapabilities(editor, scope), editor.features.flintMaterialChrome, editor.features.flintProbe, editor.features.flintSpatialGraph, editor.features.flintLogo, editor.features.flintCompactShell));
   if (editor.features.threeDObjects) editor.featureHost.activate(createThreeDObjectFeature(scope => blockFeatureCapabilities(editor, scope)));
   if (editor.features.anchorRelationships) editor.featureHost.activate(createAnchorRelationshipsFeature(scope => anchorCapabilities(editor, scope)));

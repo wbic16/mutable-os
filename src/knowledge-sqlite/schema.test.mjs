@@ -29,12 +29,12 @@ test('fresh/repeated migration preserves identities, checksums and independent d
   assert.ok(verifyDatabase(db,'mutable').ok);
 });
 
-test('version 10 upgrades to the existing version 12 schema and reopens without changing authored associations', t => {
+test('version 10 upgrades to the current schema and reopens without changing authored associations', t => {
   const db = new Database(':memory:'); t.after(() => db.close());
   const prior = migrate(db, 'mutable', { fresh: true, steps: migrations.mutable.slice(0, 10) });
   db.exec("INSERT INTO Entity(guid,name,nameKey) VALUES('person','Author','author')");
   const next = migrate(db, 'mutable');
-  assert.equal(next.version, 12); assert.equal(next.vaultGuid, prior.vaultGuid);
+  assert.equal(next.version, migrations.mutable.length); assert.equal(next.vaultGuid, prior.vaultGuid);
   // These checksums belong to the previously released migrations, not replacements.
   assert.equal(next['migration:11'], '9240eb0e4c5d5d2ea031122cd442e9835695181e1753e53960c65f0d3ba927ad');
   assert.equal(next['migration:12'], '94dc3b031dafba77b64420c1a99fafb7cd1582f22263b35441a85858b9bf7a11');

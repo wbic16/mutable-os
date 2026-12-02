@@ -14,7 +14,7 @@ export interface DocumentApplicationPort {
   tabs(): readonly { key: string; title: string; documentId?: string; dirty: boolean }[];
   /** Identity-only membership, independent of titles and dirty state. */
   documentTabs?():readonly {key:string;documentId?:string}[];
-  closeTab?(key:string):void;
+  closeTab?(key:string, options?:{preserveFocus:boolean}):void;
   setTabActivity?(activity:(id:string)=>string):()=>void;
   setCloseGuard?(guard:(ids:readonly string[],signal?:AbortSignal,keys?:readonly string[])=>boolean|Promise<boolean>):()=>void;
   activeTab(): string | undefined;

@@ -1,0 +1,16 @@
+{
+  "suites": 12,
+  "passed": 167,
+  "baselineFailingTests": [
+    "src/application/flint-lifecycle.test.tsx > Flint composite transient hosting > closes a Flint window without changing Documents or History and keeps it closed after saving",
+    "src/application/window-manager.test.tsx > keeps Entity lookup on unrelated Thesis launches, reuses its occurrence, and invalidates only its source",
+    "src/qualification/native-b1/resource.test.tsx > B1 compatibility findings after B1.2 > actual rich clipboard paste preserves own undefined dimensions through native bytes and admission",
+    "src/qualification/native-b1/resource.test.tsx > B1 compatibility findings after B1.2 > preserves exact authored alias main-list-block alongside canonical runtime type",
+    "src/qualification/native-b1/resource.test.tsx > B1 compatibility findings after B1.2 > preserves exact authored alias membrane-block alongside canonical runtime type",
+    "src/qualification/native-b1/resource.test.tsx > B1 isolated canonical native proof > an absent feature's unknown Block, deleted properties and opaque relations remain authored data",
+    "src/qualification/native-b1/resource.test.tsx > B1 isolated canonical native proof > preserves retained unplaced definitions and a reference cycle without inventing membership"
+  ],
+  "baselineCommit": "0853ea343123d18da2c2507cbe476a5c54e788dc",
+  "uniqueTests": 174,
+  "workspaceOpenFinal": 19
+}

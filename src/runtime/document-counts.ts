@@ -65,7 +65,7 @@ export class DocumentCounts {
         if (!excluded) memberships.set(content.key, [...(memberships.get(content.key) ?? []), ...scopes]);
       }
       for (const child of content.children) visit(child, scopes, page, excluded, path);
-      for (const relation of Object.values(content.ownedRelations)) visit(relation, scopes, page, true, path);
+      for (const [slot, relation] of Object.entries(content.ownedRelations)) if (slot !== "mutable:ghosts") visit(relation, scopes, page, true, path);
     };
     visit(this.root, [this.root]); this.memberships = memberships;
     const totals: Record<string,TextCounts> = { [this.root]: emptyCounts() };

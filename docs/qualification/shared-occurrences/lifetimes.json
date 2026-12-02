@@ -1,0 +1,123 @@
+{
+  "before": {
+    "listeners": 310,
+    "views": 3,
+    "sessions": 2,
+    "subscribers": 22,
+    "observers": {
+      "ResizeObserver": 15,
+      "IntersectionObserver": 9,
+      "MutationObserver": 2
+    },
+    "flows": 9
+  },
+  "cycles": [
+    {
+      "collapsed": {
+        "listeners": 307,
+        "views": 2,
+        "sessions": 1,
+        "subscribers": 21,
+        "observers": {
+          "ResizeObserver": 14,
+          "IntersectionObserver": 8,
+          "MutationObserver": 2
+        },
+        "flows": 8
+      },
+      "restored": {
+        "listeners": 310,
+        "views": 3,
+        "sessions": 2,
+        "subscribers": 22,
+        "observers": {
+          "ResizeObserver": 15,
+          "IntersectionObserver": 9,
+          "MutationObserver": 2
+        },
+        "flows": 9
+      }
+    },
+    {
+      "collapsed": {
+        "listeners": 306,
+        "views": 2,
+        "sessions": 1,
+        "subscribers": 21,
+        "observers": {
+          "ResizeObserver": 14,
+          "IntersectionObserver": 8,
+          "MutationObserver": 2
+        },
+        "flows": 8
+      },
+      "restored": {
+        "listeners": 310,
+        "views": 3,
+        "sessions": 2,
+        "subscribers": 22,
+        "observers": {
+          "ResizeObserver": 15,
+          "IntersectionObserver": 9,
+          "MutationObserver": 2
+        },
+        "flows": 9
+      }
+    },
+    {
+      "collapsed": {
+        "listeners": 306,
+        "views": 2,
+        "sessions": 1,
+        "subscribers": 21,
+        "observers": {
+          "ResizeObserver": 14,
+          "IntersectionObserver": 8,
+          "MutationObserver": 2
+        },
+        "flows": 8
+      },
+      "restored": {
+        "listeners": 310,
+        "views": 3,
+        "sessions": 2,
+        "subscribers": 22,
+        "observers": {
+          "ResizeObserver": 15,
+          "IntersectionObserver": 9,
+          "MutationObserver": 2
+        },
+        "flows": 9
+      }
+    },
+    {
+      "collapsed": {
+        "listeners": 307,
+        "views": 2,
+        "sessions": 1,
+        "subscribers": 21,
+        "observers": {
+          "ResizeObserver": 14,
+          "IntersectionObserver": 8,
+          "MutationObserver": 2
+        },
+        "flows": 8
+      },
+      "restored": {
+        "listeners": 310,
+        "views": 3,
+        "sessions": 2,
+        "subscribers": 22,
+        "observers": {
+          "ResizeObserver": 15,
+          "IntersectionObserver": 9,
+          "MutationObserver": 2
+        },
+        "flows": 9
+      }
+    }
+  ],
+  "missedEditRestored": true,
+  "deletedTargetUnavailable": true,
+  "staleTicketsRejected": true
+}

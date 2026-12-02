@@ -48,7 +48,7 @@ class Inventory {
     const state = this.editor.repository.readState();
     return [...content.children,...Object.values(content.ownedRelations)].flatMap(key => {
       const p = state.placements[key], c = p && state.contents[p.contentKey];
-      return p?.kind === 'owned' && c && c.viewType !== 'document-block' ? [c.key] : [];
+      return p?.kind === 'owned' && c && !(c.payload.metadata as any)?.ghost && c.viewType !== 'document-block' ? [c.key] : [];
     });
   }
   private add(key: string) {

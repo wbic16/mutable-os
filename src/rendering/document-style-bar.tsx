@@ -1,3 +1,5 @@
+import { DrawerIcon } from '../features/semantic-drawers/icon';
+import { PageDrawerPicker } from './page-drawer-picker';
 import { noteTargets } from '../features/liminal/presentation';
 import { documentStylePorts } from '../runtime/document-style-ports';
 import {textAppearanceProperty} from '../block-tree/native-authoring';
@@ -49,7 +51,7 @@ const effectDefaults: Readonly<Record<string, Readonly<Record<string, number | s
   "style/turbulence": { frequency: .025, octaves: 2, opacity: .14, seed: 4 },
 };
 
-export function DocumentStyleBar(props: { editor: ReactiveEditor; scopeKey?: NodeKey; toolset?: Toolset; onToolset?: (value: Toolset) => void; onNotice?: (value: string) => void; margins?: { collapsed: boolean; count: number; open: boolean; controls: string; toggle: () => void } }) {
+export function DocumentStyleBar(props: { editor: ReactiveEditor; scopeKey?: NodeKey; scrollspace?: { eligible(): boolean; active(): boolean; toggle(): void; switchApplication?():void; preview(): unknown }; toolset?: Toolset; onToolset?: (value: Toolset) => void; onNotice?: (value: string) => void; margins?: { collapsed: boolean; count: number; open: boolean; controls: string; toggle: () => void } }) {
   const editor = props.editor;
   const [targetKey, setTargetKey] = createSignal<NodeKey>();
   const [notice, setNotice] = createSignal("");
@@ -299,8 +301,37 @@ export function DocumentStyleBar(props: { editor: ReactiveEditor; scopeKey?: Nod
       setNotice('Place the caret or select a passage on the active Page first.');
     },
   })) : [];
+  const documentTools: CompactTool[] = [...noteTools];
+  if (editor.features.ghostBlocks) documentTools.push({
+    id: 'ghost.unwrite', label: 'Unwrite', toolset: 'Selection', persistent: true, width: 32,
+    get glyph() {
+      return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="m14 3 7 7-10 10H7l-5-5L14 3Zm-7 7 7 7m-3 3h10" />
+      </svg>;
+    },
+    run: () => {
+      const node = target();
+      const mount = node && editor.mounts.get(node.key);
+      const native = document.getSelection();
+      const primarySet = node && editor.selections.sets[node.key];
+      const primary = primarySet?.items.find(item => item.id === primarySet.primaryId);
+      const toolbarFocused = document.activeElement?.closest('.document-style-bar, [data-selection-toolbar]');
+      const range = mount?.captureInlineSelection?.() ?? (toolbarFocused && native?.isCollapsed && primary
+        ? { anchor: primary.anchor.boundary.index, head: primary.head.boundary.index } : undefined);
+      if (!node || !mount || mount.composing || editor.crossText.range() || !range || range.anchor === range.head) {
+        setNotice('Select a passage within one editable paragraph to Unwrite.');
+        return;
+      }
+      try {
+        editor.commandRegistry.execute('ghost.unwrite', { targetKey: node.key, args: range });
+        savedRange = undefined;
+        setNotice('');
+      } catch (error) { setNotice(error instanceof Error ? error.message : String(error)); }
+    },
+  });
   const tools = (): CompactTool[] => [
-    ...noteTools,
+    ...documentTools,
     ...(glossPresentation?[{id:'gloss.mode',label:'Gloss Mode',glyph:'Gloss Mode',toolset:'Annotations' as const,persistent:true,width:94,pressed:glossPresentation.active,run:()=>{glossPresentation.toggle();restore();}},...(glossPresentation.active()&&glossPresentation.narrow()?[{id:'gloss.references',label:'Local References',glyph:'Refs',toolset:'Annotations' as const,persistent:true,width:46,pressed:glossPresentation.references,run:glossPresentation.toggleReferences}]:[])]:[]),
     ...(editor.features.glossMode?[{id:'gloss.create',label:`Create Gloss (${editor.bindings.label('gloss.create')})`,glyph:'G',toolset:'Annotations' as const,persistent:true,width:36,run:()=>{capture();const n=target();if(n)void editor.commandRegistry.execute('gloss.create',{targetKey:n.key,args:{selection:savedRange}});},disabled:()=>!target()}]:[]),
     ...(editor.initialis.enabled?[{id:initialisCommand,label:"Apply Initialis (Ctrl+; then I)",glyph:"𝓘",toolset:"Visual effects" as const,persistent:true,width:36,run:applyInitialis,disabled:()=>!target()}]:[]),
@@ -359,17 +390,18 @@ export function DocumentStyleBar(props: { editor: ReactiveEditor; scopeKey?: Nod
     </Show>
     <Show when={props.margins?.collapsed && props.margins.count > 0}>
       <button type="button" class="document-style-bar__margins" aria-expanded={props.margins?.open} aria-controls={props.margins?.controls} onClick={() => props.margins?.toggle()}>
-        Margins ({props.margins?.count})
+        <Show when={editor.features.semanticDrawers}><DrawerIcon/> </Show>Margins ({props.margins?.count})
       </button>
     </Show>
   </>;
-  return <nav ref={element => { bar = element; onCleanup(ownSelectionToolbar(element, editor.mounts)); }} class="workspace-demo__stylebar document-style-bar" classList={{ "document-style-bar--compact": compact(), "annotation-bar--hidden": barState() === "hidden" }} data-annotation-bar-state={barState()} data-annotation-bar-policy={presentation.policy()} aria-label="Document formatting" onPointerDown={retainSelection} onFocusIn={capture}>
+  return <nav inert={!!props.scrollspace?.preview()} ref={element => { bar = element; onCleanup(ownSelectionToolbar(element, editor.mounts)); }} class="workspace-demo__stylebar document-style-bar" classList={{ "document-style-bar--compact": compact(), "annotation-bar--hidden": barState() === "hidden" }} data-annotation-bar-state={barState()} data-annotation-bar-policy={presentation.policy()} aria-label="Document formatting" onPointerDown={retainSelection} onFocusIn={capture}>
     <Show when={barState() !== "hidden"} fallback={<button type="button" class="annotation-bar__reveal" title="Show compact annotation bar" onClick={() => { presentation.reveal(); bar.querySelector<HTMLElement>(".annotation-bar__style")?.focus({ preventScroll: true }); }}>Show annotation bar</button>}>
+    <Show when={props.scrollspace?.eligible() && !props.scrollspace.active()}><button type="button" class="scrollspace-enter" aria-label="Open in Scroll" title="Open in Scroll" onClick={() => props.scrollspace?.toggle()}>Open in Scroll</button><Show when={props.scrollspace?.switchApplication}><button type="button" onClick={()=>props.scrollspace?.switchApplication?.()}>Switch to Scroll</button></Show></Show>
     <div class="annotation-bar__session"><SessionControls /></div>
     <Show when={compact()} fallback={<>
     <Show when={editor.features.textSuperposition}><button type="button" title="Add alternative" onClick={addAlternative}>Alternative</button></Show>
     <DocumentActions />
-    <For each={noteTools}>{tool => <button type="button" title={tool.label} aria-label={tool.label} onClick={tool.run}>{tool.glyph}</button>}</For>
+    <For each={documentTools}>{tool => <button type="button" title={tool.label} aria-label={tool.label} onClick={tool.run}>{tool.glyph}</button>}</For>
     <HistoryAction />
     <Show when={editor.blockHistory.state.recordingError || editor.blockHistory.state.recording?.phase === "stopped" || editor.blockHistory.state.recording?.phase === "offline"}>
       <span role="status" class="document-style-bar-notice">History: {editor.blockHistory.state.recordingError ?? editor.blockHistory.state.recording?.message}</span>
@@ -400,5 +432,6 @@ export function DocumentStyleBar(props: { editor: ReactiveEditor; scopeKey?: Nod
     <Show when={editor.features.compactEditorChrome}><select class="annotation-bar__policy" aria-label="Annotation bar presentation" title={`Annotation bar: ${presentation.policy()} (${presentation.state()}). Choose Auto, Expanded, Compact or Hidden.`} value={presentation.policy()} onChange={event => presentation.set(event.currentTarget.value as AnnotationBarPolicy)}>
       <For each={annotationBarPolicies}>{value => <option value={value}>{value[0].toUpperCase() + value.slice(1)}</option>}</For>
     </select></Show>
+    <PageDrawerPicker editor={editor} scopeKey={props.scopeKey} preferred={targetKey}/>
   </nav>;
 }

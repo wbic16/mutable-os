@@ -99,7 +99,7 @@ export class CrossBlockSelection {
       const node = this.editor.node(key); if (!node || node.viewType === 'document-block' && node.key !== scope!.key) return;
       if (node.viewType === 'standoff-editor-block' && this.visible(key)) segments.push({nodeKey:key,contentKey:node.contentKey,start:0,end:node.inlineContent.length});
       for (const child of node.children) visit(child);
-      for (const [name, child] of Object.entries(node.ownedRelations)) if (!this.editor.features.liminalSpaces || !slotEdge(name)) visit(child);
+      for (const [name, child] of Object.entries(node.ownedRelations)) if (name !== "mutable:ghosts" && (!this.editor.features.liminalSpaces || !slotEdge(name))) visit(child);
     };
     visit(scope.key);
     if (!segments.length) return false;

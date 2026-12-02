@@ -17,10 +17,13 @@ export interface DocumentApplicationInstance {
   publish?:()=>void;
   documents(): readonly ApplicationDocument[];
   openDocument(id: string): void;
+  revealPosition?(documentId:string, blockId:string, start:number, end:number):Promise<void>;
   recentDocuments?: { items(): readonly RecentApplicationDocument[]; open(id: string): Promise<void>; remove(id: string): void };
   renameDocument(id: string, title: string): void;
   closeActiveTab(): void;
   tabs: Component<{ afterTabs?: JSX.Element }>;
+  portals?: Component;
+  savePortalSource?(target: Element): Promise<boolean>;
   vault?: ApplicationVault;
   knowledge?: ApplicationKnowledge;
   /** Entity-reference inventory in the active Document occurrence. */
@@ -91,6 +94,7 @@ export interface ApplicationVaultState {
   markdown: readonly string[]; diagnostics: readonly string[];
   /** Physical candidates, not recognized identities or native persistence bindings. */
   candidates?: readonly string[];
+  spaces?: readonly string[];
   documentSaves?: readonly {resourceId:string;generation:string;path:string}[];
   operations: readonly {operationId: string; phase: string}[];
   readOnly: boolean; complete: boolean; busy: boolean; notice: string;
@@ -109,6 +113,7 @@ export interface ApplicationVault {
   refresh(): Promise<void>;
   verify?(): Promise<void>;
   openFile(location: {folder: string; filename: string}): Promise<void>;
+  openSpace?(location: {folder:string; filename:string}):Promise<void>;
   openCandidate?(location: {folder: string; filename: string}): Promise<void>;
   createDocument(folder: string, filename: string, title: string, format?: DocumentFormat): Promise<void>;
   importMarkdown(source: {folder: string; filename: string}, destination: {folder: string; filename: string}): Promise<void>;

@@ -15,7 +15,7 @@ import { recognizeCompatibleDocument } from './compatible-document';
 import { browserSaveDiagnostics, diagnosticError } from './browser-save-diagnostics';
 type Baseline = { nativeHash: string | null; markdownHash: string | null; generation: string | null; locationRevision?: string };
 export type NativeOverwrite = {resourceId:string; nativeHash:string};
-type Binding = { location: DocumentLocation; baseline: Baseline; pair: ResourcePair; pending?: PairGeneration; overwrite?:NativeOverwrite; message: string; comparedHash?: string; busy: boolean; relocation?: string; relocationWork?: Promise<unknown>; members: Set<string> };
+type Binding = { readOnly?: boolean; location: DocumentLocation; baseline: Baseline; pair: ResourcePair; pending?: PairGeneration; overwrite?:NativeOverwrite; message: string; comparedHash?: string; busy: boolean; relocation?: string; relocationWork?: Promise<unknown>; members: Set<string> };
 const sessions = new WeakMap<ReactiveEditor, NativeDocumentSession>();
 export const existingNativeDocumentSession = (editor: ReactiveEditor) => sessions.get(editor);
 export function nativeDocumentSession(editor: ReactiveEditor) {
@@ -93,7 +93,7 @@ export class NativeDocumentSession {
       // Canonical owner generations also cover placement-only changes and
       // foreign-provenance invalidation, which content membership alone misses.
       const affectedResource = (id:string) => change.resourceProvenanceChanged || !change.resourceIds || change.resourceIds.includes(id);
-      const oriented = change.structural?.tabOrientationOwner ?? change.structural?.sequenceMetadataOwner ?? change.structural?.preferencesMetadataOwner;
+      const oriented = change.structural?.tabOrientationOwner ?? change.structural?.sequenceMetadataOwner ?? change.structural?.preferencesMetadataOwner ?? change.structural?.portalMetadataOwner;
       const tabMetadata = change.structural?.tabMetadata;
       const membership = change.structural?.membership;
       const gloss = change.structural?.gloss;
@@ -169,6 +169,10 @@ export class NativeDocumentSession {
   private touchStorage() { this.storageChanged[1](v => v + 1);this.notifyKnowledge(); }
   status(id?: string) { this.changed[0](); if (id) this.localStatusChanges[0][id]; const b = id && this.bindings.get(id); return b ? b.message : id&&this.compatibleSources.has(id) ? this.compatibleSources.get(id)!.message : this.notice || 'Save this Document to a native file before using canonical Entities.'; }
   location(id?: string) { this.storageChanged[0](); const b = id && (this.bindings.get(id)??this.compatibleSources.get(id)); return b ? { ...b.location } : undefined; }
+  sourceReadOnly(id:string) {
+    this.storageChanged[0]();
+    return this.bindings.get(id)?.readOnly === true || this.compatibleSources.get(id)?.canSave === false;
+  }
   compatibleSource(id:string){const source=this.compatibleSources.get(id);return source?Object.freeze({...source,location:Object.freeze({...source.location})}):undefined;}
   trackCandidate(id: string) {
     // Capture is synchronous and copies its owned resource. Cloning the entire
@@ -292,7 +296,8 @@ export class NativeDocumentSession {
   private bank() {
     const state=this.editor.repository.readState(),root=state.contents[state.placements[state.rootPlacementKey].contentKey];
     const banks=root.children.map(k=>state.contents[state.placements[k].contentKey]).filter(c=>c.viewType==='workspace-object-bank-block');
-    if(banks.length!==1)throw new Error('Native Open requires one existing workspace object bank');return banks[0].key;
+    if(banks.length>1)throw new Error('Ambiguous workspace object bank.');
+    return banks[0]?.key;
   }
   async open(location: DocumentLocation, importText = false, signal?: AbortSignal) {
     signal?.throwIfAborted();
@@ -367,7 +372,7 @@ export class NativeDocumentSession {
       const admitted=admitNativeWithResource(this.editor.repository,bytes,this.bank(),data.resourceId);
       const binding=existing??this.bind(data.resourceId,location,data.baseline,admitted.members);
       if(existing)binding.members=new Set(admitted.members);
-      binding.pair.acknowledgeOpen();binding.message=data.readOnly?'Opened native Document (server is read-only)':'Opened native Document';
+      binding.readOnly=!!data.readOnly;binding.pair.acknowledgeOpen();binding.message=data.readOnly?'Opened native Document (server is read-only)':'Opened native Document';
       const contentKey=this.editor.repository.state.placements[admitted.placementKey].contentKey;
       this.editor.persistence.registerWorkspaceDocument(contentKey,data.resourceId,location.folder,location.filename);
       this.touch();expected?.completed();return data.resourceId;

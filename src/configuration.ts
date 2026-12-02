@@ -49,7 +49,24 @@ export type FeatureFlags = Readonly<{
   spreadBlocks: boolean;
   folioSemanticReading: boolean;
   /** Structural containers and retained front/back surfaces. */
+  semanticDrawers: boolean;
+  ghostBlocks: boolean;
   liminalSpaces: boolean;
+  contextualPortals: boolean;
+  flintPortals: boolean;
+  scrollGeometricRendering: boolean;
+  scrollPortals: boolean;
+  scrollPortalSurfaces: boolean;
+  minimizedFlintRelease: boolean;
+  scrollspace: boolean;
+  persistentScrollspace: boolean;
+  populatedSpaces: boolean;
+  spatialMarginalia: boolean;
+  adaptiveDocumentMargins: boolean;
+  spatialComposition: boolean;
+  researchNavigation: boolean;
+  spatialTethers: boolean;
+  boundedPortals: boolean;
   reversibleBlocks: boolean;
   /** Native task items and automatic task prefixes. Legacy data remains readable. */
   taskLists: boolean;
@@ -286,7 +303,24 @@ export const featureFlags: FeatureFlags = Object.freeze({
   desktopApplicationIcons: true,
   spreadBlocks: true,
   folioSemanticReading: true,
+  semanticDrawers: true,
+  ghostBlocks: true,
   liminalSpaces: true,
+  flintPortals: true,
+  scrollGeometricRendering: true,
+  scrollPortals: true,
+  scrollPortalSurfaces: true,
+  contextualPortals: true,
+  minimizedFlintRelease: true,
+  scrollspace: true,
+  persistentScrollspace: true,
+  populatedSpaces: true,
+  spatialMarginalia: true,
+  adaptiveDocumentMargins: true,
+  spatialComposition: true,
+  researchNavigation: true,
+  spatialTethers: true,
+  boundedPortals: true,
   reversibleBlocks: true,
   taskLists: true,
   tableLayouts: true,

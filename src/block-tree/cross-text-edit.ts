@@ -1,3 +1,4 @@
+import { isGhostAnchor, structuralGhostAnchors } from '../features/ghosts/model';
 import { clearNoteIdentity, isNote, noteMergeMessage } from '../features/liminal/model';
 import {contentLength,inlineSlice,normalizeInline,clipCompactProperties} from "./inline-sequence";
 import { isReadingRelation, removedReadingOperations } from './inline-alternative';
@@ -68,6 +69,7 @@ export function planCrossTextEdit(source: RepositoryState, segments: CrossTextSe
     return placementKey;
   });
   const prefix = first.inlineContent.slice(0, start), suffix = last.inlineContent.slice(end);
+  const ghosts = structuralGhostAnchors(segments.map((s,i)=>({...s, properties:records[i].payload.standoffProperties})));
   const output: string[] = [];
   const annotationIds = new Set<string>();
   for (let i = 0; i < lines.length; i++) {
@@ -79,9 +81,10 @@ export function planCrossTextEdit(source: RepositoryState, segments: CrossTextSe
     content.key = key;
     content.inlineContent = [...(i === 0 ? prefix : []), ...inserted, ...(lastLine ? suffix : [])];
     if(first.compactInline)content.compactInline={version:1,spans:normalizeInline([...(i===0?inlineSlice(first.compactInline.spans,0,start):[]),...(lines[i]?[{kind:"text" as const,text:lines[i]}]:[]),...(lastLine?inlineSlice(last.compactInline!.spans,end,contentLength(last)):[])])};
-    const annotations = [
-      ...(i === 0 ? fragment(first, 0, start, 0) : []),
-      ...(lastLine ? fragment(last, end, contentLength(last), (i === 0 ? start : 0) + insertedLength - end) : []),
+    const annotations: JsonObject[] = [
+      ...(i === 0 ? [...fragment(first, 0, start, 0).filter(p=>!isGhostAnchor(p)), ...ghosts.prefix] : []),
+      ...(lastLine ? fragment(last, end, contentLength(last), (i === 0 ? start : 0) + insertedLength - end).filter(p=>!isGhostAnchor(p)) : []),
+      ...(lastLine ? ghosts.suffix.map(p=>({...p,start:Number(p.start)+(i===0?start:0)+insertedLength,end:Number(p.end)+(i===0?start:0)+insertedLength})) : []),
     ];
     for (const property of annotations) if (typeof property.id === "string") {
       if (annotationIds.has(property.id)) property.id = crypto.randomUUID();

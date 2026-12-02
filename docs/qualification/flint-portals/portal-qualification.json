@@ -1,0 +1,14 @@
+{
+  "sameDocumentText": true,
+  "crossDocumentText": true,
+  "undoRedo": true,
+  "compositionCloseGuard": true,
+  "sourceSave": "sources.ink",
+  "ownerSave": "letter.ink",
+  "brokenAndRelinked": true,
+  "dragPreviewAndCancelCommits": 0,
+  "completedDragCommits": 1,
+  "sessionCycles": 6,
+  "coldReopenAfterFileRename": true,
+  "initialDisposition": "Native bytes read from two isolated files; reopened in a fresh WorkspaceSession."
+}

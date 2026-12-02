@@ -23,6 +23,7 @@ export function presentationEligible(editor: ReactiveEditor, key: string): boole
     if (editor.viewVisibility.isClosed(node.placementKey)) return false;
     if (node.viewType === 'indented-list-block' && (listItemOwner(projection!, node.key)?.payload.metadata as any)?.listCollapsed) return false;
     const parent: BlockNode | undefined = projection?.parentOf(node.key);
+    if (parent && projection?.bodyChildVisible?.(parent.key,node.key) === false && !Object.values(parent.ownedRelations).includes(node.key)) return false;
     if (parent && editor.features.liminalSpaces && foldedSpace(editor, parent, node.key)) return false;
     if (parent && ['tab-row-block', 'document-tab-row-block', 'sticky-tab-row-block', 'surface-block'].includes(parent.viewType)
       && activeViewChild(editor, parent) !== node.key) return false;

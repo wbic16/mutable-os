@@ -1,0 +1,75 @@
+{
+  "fixture": "Michelangelo 1507-02-13, independent Scroll, 1,000 vault rows",
+  "previousMilestone": {
+    "first": {
+      "handlerP95": 4.199999988079071,
+      "frameP95": 283.89999997615814,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "requests": 0,
+      "restored": true
+    },
+    "warm": {
+      "handlerP95": 2.699999988079071,
+      "frameP95": 49.09999996423721,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "requests": 0,
+      "restored": true
+    }
+  },
+  "initialEnabled": {
+    "first": {
+      "handlerP95": 19.900000035762787,
+      "frameP95": 1447.199999988079,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "requests": 0,
+      "restored": true
+    },
+    "warm": {
+      "handlerP95": 6.100000023841858,
+      "frameP95": 513.6000000238419,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "requests": 0,
+      "restored": true
+    }
+  },
+  "disabled": {
+    "first": {
+      "handlerP95": 3.899999976158142,
+      "frameP95": 210.10000002384186,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "requests": 0,
+      "restored": true
+    },
+    "warm": {
+      "handlerP95": 3.600000023841858,
+      "frameP95": 123.40000003576279,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "requests": 0,
+      "restored": true
+    }
+  },
+  "enabled": {
+    "first": {
+      "handlerP95": 4.199999988079071,
+      "frameP95": 107.80000001192093,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "requests": 0,
+      "restored": true
+    },
+    "warm": {
+      "handlerP95": 2.600000023841858,
+      "frameP95": 39.299999952316284,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "requests": 0,
+      "restored": true
+    }
+  }
+}

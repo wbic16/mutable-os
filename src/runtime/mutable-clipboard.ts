@@ -576,6 +576,19 @@ export class MutableClipboard {
       const root = e.fragment.state.contents[e.fragment.state.placements[e.fragment.roots[0]].contentKey];
       return !inlineMergePredicate(e.fragment, 'standoff-editor-block')(root);
     })) throw Error('Paste structured content into a single text selection.');
+    const rootKey = this.editor.projections.get(b.viewId)?.state.rootKey;
+    const rootMount = rootKey && this.editor.mounts.get(rootKey);
+    if (rootMount && rootMount.root.closest<HTMLElement>('[data-sticky-root]')?.dataset.stickyRoot === rootKey) {
+      const placement = this.editor.node(rootKey)!.placementKey;
+      for (const edit of edits) {
+        if (!edit.segments.some(segment => segment.placementKey === placement)) continue;
+        const inline = edit.segments.length === 1 && edit.fragment.roots.length === 1 &&
+          edit.slices[0].openStart && edit.slices[0].openEnd;
+        const root = edit.fragment.state.contents[edit.fragment.state.placements[edit.fragment.roots[0]].contentKey];
+        if (!inline || !inlineMergePredicate(edit.fragment, 'standoff-editor-block')(root))
+          throw Error('Paste whole blocks into a continuation paragraph or use the source Drawer.');
+      }
+    }
     if(adapt && edits.some(e=>e.segments.length!==1 || e.fragment.roots.length!==1 || !inlineMergePredicate(e.fragment,'standoff-editor-block')(e.fragment.state.contents[e.fragment.state.placements[e.fragment.roots[0]].contentKey])))throw Error('This paste requires independent Blocks. Paste beside the composition to preserve its source.');
     const results = this.editor.commands.insertMutableText(edits, cut); this.assetInserted = true;
     const positions = results.map((r, i) => ({ ...r, caret: r.caret + edits.slice(i + 1).reduce((delta, e) => {

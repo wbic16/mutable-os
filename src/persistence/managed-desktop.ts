@@ -194,7 +194,7 @@ export function shellWindows(root: any): any[] {
         if (b.children !== undefined && b.children !== null)
             list(b.children).forEach(walk);
         for (const [name, child] of Object.entries(b.relation ?? {}))
-            if (slotEdge(name) || name === 'leftMargin' || name === 'rightMargin' || name.startsWith('superposition:'))
+            if (name === 'mutable:ghosts' || slotEdge(name) || name === 'leftMargin' || name === 'rightMargin' || name.startsWith('superposition:'))
                 walk(child);
     };
     walk(root);
@@ -243,7 +243,7 @@ export function validateManagedContainer(value: unknown): Record<string, any> {
         if (b.children)
             list(b.children).forEach(inspect);
         for (const [name, child] of Object.entries(b.relation ?? {}))
-            if (slotEdge(name) || ['leftMargin', 'rightMargin'].includes(name) || name.startsWith('superposition:'))
+            if (name === 'mutable:ghosts' || slotEdge(name) || ['leftMargin', 'rightMargin'].includes(name) || name.startsWith('superposition:'))
                 inspect(child);
     };
     inspect(root);
@@ -276,7 +276,7 @@ export function applyManagedDesktop(root: any): any {
     const anchors = new Map(shellWindows(result).map(b => [b.id, b]));
     const closed: string[] = [], order = [...d.layout.normalOrder, ...d.layout.pinnedOrder];
     for (const v of d.views) {
-        if (d.version < 4 && (v.descriptorVersion !== 1 || !['ink', 'flint', 'quill', 'thesis', 'phosphor', 'viewer'].includes(v.appId)))
+        if (d.version < 4 && (v.descriptorVersion !== 1 || !['ink', 'flint', 'scrollspace', 'quill', 'thesis', 'phosphor', 'viewer'].includes(v.appId)))
             fail('Unsupported application descriptor; the Workspace was not opened.');
         const b = anchors.get(v.anchorBlockId), w = d.windows.find(w => w.view === v.restoreKey)!;
         if (!b)
@@ -293,7 +293,7 @@ export function applyManagedDesktop(root: any): any {
 }
 export function appForAnchor(block: any): string {
     const type = block.children?.[0]?.type;
-    return type === 'quill-application-block' ? 'quill' : type === 'thesis-application-block' ? 'thesis' : type === 'flint-application-block' ? 'flint' : type === 'phosphor-screen-block' ? 'phosphor' : block.type === 'document-window-block' ? 'ink' : 'viewer';
+    return type === 'scrollspace-application-block' ? 'scrollspace' : type === 'quill-application-block' ? 'quill' : type === 'thesis-application-block' ? 'thesis' : type === 'flint-application-block' ? 'flint' : type === 'phosphor-screen-block' ? 'phosphor' : block.type === 'document-window-block' ? 'ink' : 'viewer';
 }
 /** Pure explicit upgrade. Allocation is supplied by the session; input is never mutated. */
 export function importLegacyDesktop(root: any, allocate: (block: any, index: number) => {

@@ -6,7 +6,7 @@ import { workspaceOpen } from "./workspace-open";
 import { materializeLocalWorkspace, createWorkspaceSaveBundle, workspaceContentHash } from "../reactive-editor/workspace-manifest";
 import fs from 'node:fs/promises';
 import { nativeDocumentSession } from '../persistence/native-session';
-import { decodeNative, captureNative, nativeText } from '../persistence/native-resource';
+import { admitNativeWithResource, decodeNative, captureNative, nativeText } from '../persistence/native-resource';
 import { createFlintDocumentTabs } from '../features/flint/document-tabs';
 import { render } from 'solid-js/web';
 import { ReactiveTreeView } from '../rendering/reactive-tree-view';
@@ -27,6 +27,26 @@ function server(value = dto) {
   vi.stubGlobal('fetch', fetch); return fetch;
 }
 describe('open workspace content', () => {
+  it('publishes the first native resource and its workspace bank in a single undoable admission', async () => {
+    const { editor } = setup();
+    const bytes = await fs.readFile('artifacts/flint-b1.2/rich.mutable.json');
+    const resource = decodeNative(bytes);
+    const bankCount = () => Object.values(editor.repository.state.contents).filter(c => c.viewType === 'workspace-object-bank-block').length;
+    const initial = editor.repository.state.revision;
+    expect(bankCount()).toBe(0);
+    expect(() => admitNativeWithResource(editor.repository, bytes, undefined, 'wrong-resource')).toThrow();
+    expect(editor.repository.state.revision).toBe(initial);
+    admitNativeWithResource(editor.repository, bytes, undefined, resource.resourceId);
+    expect(editor.repository.state.revision).toBe(initial + 1);
+    expect(bankCount()).toBe(1);
+    expect(editor.repository.readCanonicalResourceBoundary(resource.resourceId).status).toBe('ready');
+    editor.repository.undo();
+    expect(bankCount()).toBe(0);
+    expect(editor.repository.readCanonicalResourceBoundary(resource.resourceId).status).toBe('missing');
+    editor.repository.redo();
+    expect(bankCount()).toBe(1);
+    expect(editor.repository.readCanonicalResourceBoundary(resource.resourceId).status).toBe('ready');
+  });
   it.each([
     ['Notes.ink', false, 'desktop'], ['Notes.mutable.json', false, 'desktop'],
     ['Notes.ink', true, 'canvas'], ['Notes.mutable.json', true, 'spatial'],

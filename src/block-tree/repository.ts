@@ -1,3 +1,5 @@
+import { ghostSlot } from '../features/ghosts/model';
+import { validateGhostRegistry } from '../features/ghosts/validation';
 import {checkLeafChanges,checkSpread} from './spread';
 import {validateAlternativeReadings, validateReadingOwnership, isReadingRelation} from './inline-alternative';
 import { compactInlineOwnerFor } from "./compact-inline-plan";
@@ -195,7 +197,10 @@ export function validateRepository(state: RepositoryState, boundary?: BoundaryVa
   }
 
   const leaves=new Set<string>();
-  const locations = deriveLocations(state,c=>{if(c.viewType==='leaf-block')leaves.add(c.key);});
+  const locations = deriveLocations(state,c=>{
+    if(c.viewType==='leaf-block')leaves.add(c.key);
+    if(c.ownedRelations[ghostSlot])validateGhostRegistry(state,c);
+  });
   if(leaves.size){
     const found=new Set<string>();
     for(const p of Object.values(state.placements))if(leaves.has(p.contentKey)){

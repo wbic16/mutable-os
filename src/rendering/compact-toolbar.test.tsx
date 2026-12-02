@@ -10,12 +10,12 @@ import { countText } from "../runtime/text-counts";
 const cleanup: (() => void)[] = [];
 afterEach(() => { cleanup.splice(0).reverse().forEach(fn => fn()); document.body.replaceChildren(); localStorage.clear(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 const tick = async () => { await Promise.resolve(); await Promise.resolve(); };
-function fixture(twoWindows = false) {
+function fixture(twoWindows = false, features = {}) {
   const windowDto = (id: string) => ({ id, type: "document-window-block", children: [{ type: "document-block", children: [
     { id: `${id}-p`, type: "standoff-editor-block", text: "one two three" },
     { id: `${id}-q`, type: "standoff-editor-block", text: "four five" },
   ] }] });
-  const editor = new ReactiveEditor(twoWindows ? { type: "workspace-block", children: [windowDto("a"), windowDto("b")] } : windowDto("a"), { features: {  } });
+  const editor = new ReactiveEditor(twoWindows ? { type: "workspace-block", children: [windowDto("a"), windowDto("b")] } : windowDto("a"), { features });
   registerCoreViews(editor); const projection = editor.createView("compact-test");
   const host = document.body.appendChild(document.createElement("div"));
   const dispose = render(() => <ReactiveTreeView editor={editor} projection={projection} />, host); editor.installGateway(document);
@@ -27,6 +27,33 @@ function fixture(twoWindows = false) {
 }
 
 describe("compact editor chrome", () => {
+  it.each([true, false])("Unwrites the selected passage from the toolbar (compact=%s)", compactEditorChrome => {
+    const { editor, host, select, node } = fixture(false, { compactEditorChrome });
+    const button = host.querySelector<HTMLButtonElement>('nav[aria-label="Document formatting"] button[aria-label="Unwrite"]')!;
+    expect(button.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+    const source = node('a-p'), mount = editor.mounts.get(source.key)!;
+    select();
+    const click = () => {
+      button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+      button.click();
+    };
+    mount.restoreInlineSelection?.({ anchor: 1, head: 1 });
+    const revision = editor.repository.state.revision;
+    click();
+    expect(editor.repository.state.revision).toBe(revision);
+    select();
+    click();
+    expect(mount.captureText?.()).toBe('owo three');
+    expect(source.payload.standoffProperties).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'text/ghost', start: 1 })]));
+    editor.repository.undo();
+    expect(mount.captureText?.()).toBe('one two three');
+  });
+
+  it("hides Unwrite when Ghost Blocks is disabled", () => {
+    const { host } = fixture(false, { ghostBlocks: false });
+    expect(host.querySelector('button[aria-label="Unwrite"]')).toBeNull();
+  });
+
   it("toggles pointer spotlight without changing selection, text, annotations or history and releases its window host", () => {
     const { editor, host, select, node, dispose } = fixture(); select();
     const mount = editor.mounts.get(node('a-p').key)!;

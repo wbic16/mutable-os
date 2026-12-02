@@ -34,6 +34,25 @@ describe("Workspace store HTTP routes", () => {
     await fs.rm(root, { recursive: true, force: true });
   });
 
+  it('publishes a Space independently, fences concurrent writers and rejects links and unsupported formats', async () => {
+    const location = { folder:'research', filename:'Letters.scroll' };
+    const manifest = {kind:'mutable-scrollspace',schemaVersion:1,spaceId:'space',title:'Letters',resources:[],surfaces:[],grid:{style:'dots',spacing:32,snap:false}};
+    const post = (action:string, body:unknown) => fetch(base+'/scrollspace/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const save = (title:string,expectedHash:string|null)=>post('save',{...location,expectedHash,manifest:{...manifest,title}});
+    const initial = (await (await save('Letters',null)).json()).Data;
+    expect((await save('Letters',null)).status).toBe(200);
+    const writes = await Promise.all([save('Left',initial.hash),save('Right',initial.hash)]);
+    expect(writes.map(r=>r.status).sort()).toEqual([200,409]);
+    const disk = (await (await post('open',location)).json()).Data;
+    expect(['Left','Right']).toContain(disk.manifest.title);
+    expect((await (await post('list',{folder:'.'})).json()).Data.spaces).toEqual([{location,spaceId:'space',title:disk.manifest.title}]);
+    expect((await post('save',{...location,manifest:{...manifest,spaceId:'other'},expectedHash:disk.hash})).status).toBe(409);
+    expect((await post('save',{...location,manifest:{...manifest,schemaVersion:5},expectedHash:disk.hash})).status).toBe(422);
+    expect((await post('save',{...location,folder:'..',manifest,expectedHash:null})).status).toBe(400);
+    await fs.symlink(path.join(documents,'research','Letters.scroll'),path.join(documents,'alias.scroll'));
+    expect((await post('open',{folder:'.',filename:'alias.scroll'})).status).toBe(422);
+    expect(await fs.readdir(path.join(documents,'research'))).toEqual(['Letters.scroll']);
+  });
   const values = () => {
     const document = { id: "block-id", type: "document-block", metadata: { documentId: "document-one", folder: "research", filename: "Notes.json" }, children: [{ type: "plain-text-block", text: "Separate" }] };
     const contentHash = hash(document);

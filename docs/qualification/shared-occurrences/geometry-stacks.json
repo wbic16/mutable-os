@@ -1,0 +1,38 @@
+{
+  "condition": "two exposed papers; diagnostic stack sample only",
+  "papers": [
+    {
+      "kind": "flint-tab",
+      "hit": true,
+      "bounds": [
+        294,
+        327.546875,
+        1161,
+        60.890625
+      ]
+    },
+    {
+      "kind": "scrollspace",
+      "hit": true,
+      "bounds": [
+        2083,
+        563.640625,
+        644,
+        107.1875
+      ]
+    }
+  ],
+  "work": {
+    "rects": 80,
+    "ranges": 1440,
+    "sourceDom": 40,
+    "peerDom": 40,
+    "svg": 240,
+    "canonicalCalls": 40,
+    "canonicalMs": 193.5,
+    "stacks": {
+      "    at measure (/src/rendering/standoff-editor-view.tsx:242:33)": 80,
+      "    at rangeFragments (/src/rendering/standoff-editor-view.tsx:1804:72)     at fragmentsFor (/src/rendering/standoff-editor-view.tsx:253:44)     at /src/rendering/range-rendering.tsx:318:24     at Array.map (<anonymous>)": 100
+    }
+  }
+}

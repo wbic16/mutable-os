@@ -5,6 +5,17 @@ import { onCleanup } from 'solid-js';
 import type { CanonicalRepository } from '../block-tree/repository';
 import { cellWork } from '../block-tree/cell-diagnostics';
 
+const markerUsers = new WeakMap<HTMLElement,number>();
+export function retainInlineMarkers(flow: HTMLElement) {
+  markerUsers.set(flow,(markerUsers.get(flow) ?? 0) + 1);
+  flow.setAttribute('data-inline-markers','');
+  return () => {
+    const remaining = (markerUsers.get(flow) ?? 1) - 1;
+    if (remaining) markerUsers.set(flow,remaining);
+    else { markerUsers.delete(flow); flow.removeAttribute('data-inline-markers'); }
+  };
+}
+
 const pageSize = 128;
 interface Page { elements: HTMLElement[]; widths: number[]; start: number; utf16: number; units: number }
 const flows = new WeakMap<HTMLElement, CharacterAddresses>();

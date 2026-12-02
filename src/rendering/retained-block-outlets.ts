@@ -32,8 +32,11 @@ export class RetainedBlockOutlets {
     entry.slot = slot;
     const retained = entry;
     queueMicrotask(()=>{if(retained.slot===slot&&slot.isConnected)for(const [element,top,left] of retained.scrolls){element.scrollTop=top;element.scrollLeft=left;}});
-    return () => {
+    return (closed=false) => {
       if (this.closed || retained.slot !== slot) return;
+      if(closed){
+        this.entries.delete(key);retained.dispose();retained.host.remove();return;
+      }
       this.captureScroll(retained);
       retained.slot = undefined;
       // Keep live browsing contexts connected while their old parent disappears.

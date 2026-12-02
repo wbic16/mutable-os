@@ -1,0 +1,641 @@
+{
+  "browser": {
+    "browser": "158.0.8127.37",
+    "entryMs": 525.2121670000015,
+    "before": {
+      "revision": 3,
+      "views": 3,
+      "sessions": 2
+    },
+    "afterMovement": {
+      "revision": 3,
+      "views": 3,
+      "sessions": 2
+    },
+    "originError": 0,
+    "work": {
+      "snapshots": 0,
+      "builds": 0,
+      "cameraOriginUpdates": 16
+    },
+    "checks": [
+      "signed displacement",
+      "grid and snap persistence",
+      "spatial Undo/Redo",
+      "camera and movement retained sessions and revision",
+      "source bytes unchanged",
+      "close/open",
+      "two Spaces",
+      "source shortcut",
+      "associated chooser",
+      "partial Save All",
+      "missing source",
+      "fresh session after source rename",
+      "pointer cancellation",
+      "signed world origin stability at 125%",
+      "stale Open ignored",
+      "duplicate Space identity refused",
+      "Flint Explorer file dispatch",
+      "keyboard history ownership including native filename input"
+    ]
+  },
+  "virtualFixture": {
+    "browser": "158.0.8127.37",
+    "entryMs": 638.7051670000001,
+    "before": {
+      "revision": 3,
+      "views": 3,
+      "sessions": 2
+    },
+    "afterMovement": {
+      "revision": 3,
+      "views": 3,
+      "sessions": 2
+    },
+    "originError": 0,
+    "work": {
+      "snapshots": 0,
+      "builds": 0,
+      "cameraOriginUpdates": 16
+    },
+    "virtualParagraphs": 128,
+    "checks": [
+      "signed displacement",
+      "grid and snap persistence",
+      "spatial Undo/Redo",
+      "camera and movement retained sessions and revision",
+      "source bytes unchanged",
+      "close/open",
+      "two Spaces",
+      "source shortcut",
+      "associated chooser",
+      "partial Save All",
+      "missing source",
+      "fresh session after source rename",
+      "pointer cancellation",
+      "signed world origin stability at 125%"
+    ]
+  },
+  "typing": {
+    "bench-flint": {
+      "characters": 499,
+      "sync": {
+        "median": 1.699999988079071,
+        "p95": 3.600000023841858,
+        "max": 8.899999976158142
+      },
+      "queuedCaret": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.30000001192092896
+      },
+      "frame": {
+        "median": 16.69999998807907,
+        "p95": 106,
+        "max": 215.5
+      },
+      "snapshots": 0,
+      "work": {
+        "commits": 40,
+        "boundedInlineCommits": 40,
+        "residentInlineCommits": 40,
+        "referenceRebuilds": 0,
+        "projectionRebuilds": 0,
+        "unrelatedAnnotationReads": 0,
+        "unrelatedPayloadReads": 0,
+        "geometryReads": 0
+      },
+      "vaultWork": {
+        "calls": [],
+        "updates": 0,
+        "rows": 1000
+      },
+      "serviceRequests": 0,
+      "workerStarts": 0,
+      "restored": true,
+      "warm": {
+        "sync": {
+          "median": 1.5,
+          "p95": 1.800000011920929,
+          "max": 1.800000011920929
+        },
+        "queuedCaret": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.30000001192092896
+        },
+        "frame": {
+          "median": 16.69999998807907,
+          "p95": 25.80000001192093,
+          "max": 29.69999998807907
+        },
+        "snapshots": 0,
+        "restored": true
+      }
+    },
+    "bench-space": {
+      "characters": 499,
+      "sync": {
+        "median": 2.399999976158142,
+        "p95": 4.600000023841858,
+        "max": 9.300000011920929
+      },
+      "queuedCaret": {
+        "median": 0.09999996423721313,
+        "p95": 0.19999998807907104,
+        "max": 0.19999998807907104
+      },
+      "frame": {
+        "median": 26.899999976158142,
+        "p95": 146.69999998807907,
+        "max": 418.89999997615814
+      },
+      "snapshots": 0,
+      "work": {
+        "commits": 40,
+        "boundedInlineCommits": 40,
+        "residentInlineCommits": 40,
+        "referenceRebuilds": 0,
+        "projectionRebuilds": 0,
+        "unrelatedAnnotationReads": 0,
+        "unrelatedPayloadReads": 0,
+        "geometryReads": 0
+      },
+      "vaultWork": {
+        "calls": [],
+        "updates": 0,
+        "rows": 1000
+      },
+      "serviceRequests": 0,
+      "workerStarts": 0,
+      "restored": true,
+      "warm": {
+        "sync": {
+          "median": 2.299999952316284,
+          "p95": 2.599999964237213,
+          "max": 2.600000023841858
+        },
+        "queuedCaret": {
+          "median": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "max": 0.20000004768371582
+        },
+        "frame": {
+          "median": 23.80000001192093,
+          "p95": 41.80000001192093,
+          "max": 42.39999997615814
+        },
+        "snapshots": 0,
+        "restored": true
+      }
+    },
+    "expanded-space": {
+      "characters": 499,
+      "sync": {
+        "median": 7.300000011920929,
+        "p95": 10,
+        "max": 13
+      },
+      "queuedCaret": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.20000004768371582
+      },
+      "frame": {
+        "median": 25,
+        "p95": 207.80000001192093,
+        "max": 354.69999998807907
+      },
+      "snapshots": 0,
+      "work": {
+        "commits": 40,
+        "boundedInlineCommits": 40,
+        "residentInlineCommits": 0,
+        "referenceRebuilds": 0,
+        "projectionRebuilds": 0,
+        "unrelatedAnnotationReads": 0,
+        "unrelatedPayloadReads": 0,
+        "geometryReads": 0
+      },
+      "vaultWork": {
+        "calls": [],
+        "updates": 0,
+        "rows": 1000
+      },
+      "serviceRequests": 0,
+      "workerStarts": 0,
+      "restored": true,
+      "warm": {
+        "sync": {
+          "median": 6.800000011920929,
+          "p95": 8.699999988079071,
+          "max": 8.699999988079071
+        },
+        "queuedCaret": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "frame": {
+          "median": 23,
+          "p95": 31.5,
+          "max": 33.30000001192093
+        },
+        "snapshots": 0,
+        "restored": true
+      }
+    },
+    "expanded-control": {
+      "characters": 499,
+      "sync": {
+        "median": 4.399999976158142,
+        "p95": 5.800000011920929,
+        "max": 8.300000011920929
+      },
+      "queuedCaret": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      },
+      "frame": {
+        "median": 16.69999998807907,
+        "p95": 72.69999998807907,
+        "max": 81.60000002384186
+      },
+      "snapshots": 0,
+      "work": {
+        "commits": 40,
+        "boundedInlineCommits": 40,
+        "residentInlineCommits": 0,
+        "referenceRebuilds": 0,
+        "projectionRebuilds": 0,
+        "unrelatedAnnotationReads": 0,
+        "unrelatedPayloadReads": 0,
+        "geometryReads": 0
+      },
+      "vaultWork": {
+        "calls": [],
+        "updates": 0,
+        "rows": 1000
+      },
+      "serviceRequests": 0,
+      "workerStarts": 0,
+      "restored": true,
+      "warm": {
+        "sync": {
+          "median": 4.199999988079071,
+          "p95": 4.5,
+          "max": 4.699999988079071
+        },
+        "queuedCaret": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "frame": {
+          "median": 16.69999998807907,
+          "p95": 16.899999976158142,
+          "max": 19
+        },
+        "snapshots": 0,
+        "restored": true
+      }
+    }
+  },
+  "headedPhase1": {
+    "entryMs": 68.40000003576279,
+    "zoom": [
+      {
+        "scale": 0.5,
+        "portHeight": 1484,
+        "paperHeight": 9304,
+        "mounted": 18,
+        "virtual": true,
+        "same": true,
+        "anchorDrift": 0.3515625,
+        "alignment": 0,
+        "selection": {
+          "anchor": 10,
+          "head": 14
+        },
+        "revision": 78,
+        "editUndoRedo": true
+      },
+      {
+        "scale": 1,
+        "portHeight": 742,
+        "paperHeight": 9304,
+        "mounted": 17,
+        "virtual": true,
+        "same": true,
+        "anchorDrift": 0.703125,
+        "alignment": 0,
+        "selection": {
+          "anchor": 10,
+          "head": 14
+        },
+        "revision": 82,
+        "editUndoRedo": true
+      },
+      {
+        "scale": 1.2494743141821947,
+        "portHeight": 594,
+        "paperHeight": 9304,
+        "mounted": 17,
+        "virtual": true,
+        "same": true,
+        "anchorDrift": 0.8164062499999858,
+        "alignment": 0,
+        "selection": {
+          "anchor": 10,
+          "head": 14
+        },
+        "revision": 86,
+        "editUndoRedo": true
+      },
+      {
+        "scale": 2.0016435967946724,
+        "portHeight": 371,
+        "paperHeight": 9304,
+        "mounted": 17,
+        "virtual": true,
+        "same": true,
+        "anchorDrift": 0.3510308051974107,
+        "alignment": 0,
+        "selection": {
+          "anchor": 10,
+          "head": 14
+        },
+        "revision": 90,
+        "editUndoRedo": true
+      },
+      {
+        "scale": 0.9999936284758182,
+        "portHeight": 742,
+        "paperHeight": 9304,
+        "mounted": 17,
+        "virtual": true,
+        "same": true,
+        "anchorDrift": 0.4310790996375573,
+        "alignment": 0.0001220703125,
+        "selection": {
+          "anchor": 10,
+          "head": 14
+        },
+        "revision": 94
+      },
+      {
+        "scale": 0.4997916969946946,
+        "portHeight": 1485,
+        "paperHeight": 9304,
+        "mounted": 18,
+        "virtual": true,
+        "same": true,
+        "anchorDrift": 0.43906187367551297,
+        "alignment": 0,
+        "selection": {
+          "anchor": 10,
+          "head": 14
+        },
+        "revision": 94
+      },
+      {
+        "scale": 0.9999941341523405,
+        "portHeight": 742,
+        "paperHeight": 9304,
+        "mounted": 17,
+        "virtual": true,
+        "same": true,
+        "anchorDrift": 0.4011444698767974,
+        "alignment": 0.0001220703125,
+        "selection": {
+          "anchor": 10,
+          "head": 14
+        },
+        "revision": 94
+      }
+    ],
+    "navigation": {
+      "pan": {
+        "p50": 16.69999998807907,
+        "p95": 17.600000023841858,
+        "max": 18.80000001192093,
+        "over25ms": 0,
+        "frames": 30,
+        "ranges": 0,
+        "elements": 29
+      },
+      "zoom": {
+        "p50": 16.69999998807907,
+        "p95": 18.19999998807907,
+        "max": 22.399999976158142,
+        "over25ms": 0,
+        "frames": 30,
+        "ranges": 0,
+        "elements": 117
+      },
+      "idle": {
+        "p50": 16.69999998807907,
+        "p95": 18.19999998807907,
+        "max": 18.5,
+        "over25ms": 0,
+        "frames": 30,
+        "ranges": 0,
+        "elements": 0
+      },
+      "changes": 0,
+      "revisionDelta": 0,
+      "mount": true,
+      "dragDelta": -40
+    },
+    "input": {
+      "keyboardPan": 64,
+      "shiftSelection": {
+        "anchor": 3,
+        "head": 4
+      },
+      "clipboard": {
+        "copied": true,
+        "pasted": true,
+        "undo": true
+      },
+      "imeCommit": true,
+      "imeCancel": true,
+      "growth": {
+        "old": 9304,
+        "grown": 10116,
+        "restored": 9304
+      }
+    },
+    "reveals": [
+      {
+        "ms": 558.1999999880791,
+        "visible": true,
+        "selection": {
+          "anchor": 17,
+          "head": 17
+        },
+        "scale": 0.5,
+        "portHeight": 1484,
+        "paperHeight": 10853,
+        "mounted": 21,
+        "virtual": true,
+        "same": true
+      },
+      {
+        "ms": 260.0999999642372,
+        "visible": true,
+        "selection": {
+          "anchor": 17,
+          "head": 17
+        },
+        "scale": 1,
+        "portHeight": 742,
+        "paperHeight": 10853,
+        "mounted": 13,
+        "virtual": true,
+        "same": true
+      },
+      {
+        "ms": 257.4000000357628,
+        "visible": true,
+        "selection": {
+          "anchor": 17,
+          "head": 17
+        },
+        "scale": 1.2494743141821947,
+        "portHeight": 594,
+        "paperHeight": 10853,
+        "mounted": 14,
+        "virtual": true,
+        "same": true
+      },
+      {
+        "ms": 192.89999997615814,
+        "visible": true,
+        "selection": {
+          "anchor": 17,
+          "head": 17
+        },
+        "scale": 2.0016435967946724,
+        "portHeight": 371,
+        "paperHeight": 10853,
+        "mounted": 10,
+        "virtual": true,
+        "same": true
+      }
+    ],
+    "fitWidthGutter": 48.493408203125,
+    "overview": {
+      "before": {
+        "mounted": 10,
+        "scale": 1.5239891283439868,
+        "top": 464.5,
+        "left": 624.5,
+        "revision": 104
+      },
+      "preview": {
+        "handlerMs": 25,
+        "ms": 65.19999998807907,
+        "mounted": 10,
+        "pixelWidth": 49,
+        "pixelHeight": 694,
+        "fitted": true,
+        "inert": true,
+        "focused": true
+      },
+      "after": {
+        "mounted": 10,
+        "scale": 1.5239891283439868,
+        "top": 464.5,
+        "left": 624.5,
+        "selection": {
+          "anchor": 3,
+          "head": 8
+        },
+        "focus": true,
+        "same": true,
+        "text": true,
+        "mountEvents": 0,
+        "revision": 104
+      }
+    },
+    "roundTrip": {
+      "old": {
+        "left": 624.5,
+        "top": 464.5
+      },
+      "now": {
+        "left": 624.5,
+        "top": 464.5
+      },
+      "revisionDelta": 0
+    },
+    "cycles": [
+      {
+        "outside": {
+          "ResizeObserver": 25,
+          "IntersectionObserver": 16,
+          "MutationObserver": 2,
+          "viewportListeners": 0
+        },
+        "inside": {
+          "ResizeObserver": 19,
+          "IntersectionObserver": 10,
+          "MutationObserver": 2,
+          "viewportListeners": 3
+        },
+        "ms": 201,
+        "same": true
+      },
+      {
+        "outside": {
+          "ResizeObserver": 30,
+          "IntersectionObserver": 21,
+          "MutationObserver": 2,
+          "viewportListeners": 0
+        },
+        "inside": {
+          "ResizeObserver": 19,
+          "IntersectionObserver": 10,
+          "MutationObserver": 2,
+          "viewportListeners": 3
+        },
+        "ms": 299.80000001192093,
+        "same": true
+      },
+      {
+        "outside": {
+          "ResizeObserver": 30,
+          "IntersectionObserver": 21,
+          "MutationObserver": 2,
+          "viewportListeners": 0
+        },
+        "inside": {
+          "ResizeObserver": 19,
+          "IntersectionObserver": 10,
+          "MutationObserver": 2,
+          "viewportListeners": 3
+        },
+        "ms": 299.19999998807907,
+        "same": true
+      },
+      {
+        "outside": {
+          "ResizeObserver": 30,
+          "IntersectionObserver": 21,
+          "MutationObserver": 2,
+          "viewportListeners": 0
+        },
+        "inside": {
+          "ResizeObserver": 19,
+          "IntersectionObserver": 10,
+          "MutationObserver": 2,
+          "viewportListeners": 3
+        },
+        "ms": 335.19999998807907,
+        "same": true
+      }
+    ]
+  }
+}

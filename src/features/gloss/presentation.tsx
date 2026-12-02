@@ -157,10 +157,10 @@ function GlossMargin(props:{index:GlossSessionIndex;session:RetainedDocumentSess
   refresh();
  };
  createEffect(()=>{const next:MarginItem[]=[];for(const entry of index.rows[0]())for(const occurrence of entry.occurrences())next.push({id:`${occurrence.nodeKey}:${occurrence.segmentId}`,entry,occurrence});const old=new Map(records.map(r=>[r.id,r])),nextNodes=new Set(next.map(r=>r.occurrence.nodeKey));for(const r of records)if(!nextNodes.has(r.occurrence.nodeKey))e.measurements.invalidateRanges(r.occurrence.nodeKey);records=next.map(r=>{const prior=old.get(r.id);if(!prior)return r;prior.occurrence=r.occurrence;return prior;}).sort((a,b)=>a.occurrence.order-b.occurrence.order||(index.range(a.occurrence)?.start??0)-(index.range(b.occurrence)?.start??0));byContent=new Map();byNode=new Map();for(const r of records){const list=byContent.get(r.occurrence.contentKey)??[];list.push(r);byContent.set(r.occurrence.contentKey,list);const nodes=byNode.get(r.occurrence.nodeKey)??[];nodes.push(r);byNode.set(r.occurrence.nodeKey,nodes);}untrack(()=>bind());});
- createEffect(()=>{session.host.activity();session.host.coordinates.scale();untrack(()=>{for(const key of byNode.keys())e.measurements.invalidateRanges(key);schedule();});});
+ createEffect(()=>{session.host.activity();session.host.contentCoordinates.scale();untrack(()=>{for(const key of byNode.keys())e.measurements.invalidateRanges(key);schedule();});});
  createEffect(()=>{props.metrics?.();schedule();});
  function layout(stamp:number){frame=0;if(!alive||!session.host.activity().visible)return;diagnostics.frames++;const begun=performance.now();
-  const origin=scrollport.getBoundingClientRect(),scale=session.host.coordinates.scale()||1,boxes=new Map<string,DOMRect>(),positions:{item:MarginItem;top:number;height:number}[]=[];let bottom=-Infinity;
+  const origin=scrollport.getBoundingClientRect(),scale=session.host.contentCoordinates.scale()||1,boxes=new Map<string,DOMRect>(),positions:{item:MarginItem;top:number;height:number}[]=[];let bottom=-Infinity;
   const roots=new Set<Element>();
   for(const item of visible()){
    const k=item.occurrence.nodeKey,h=e.mounts.get(k),range=index.range(item.occurrence);if(!h||!range||!h.root.isConnected)continue;roots.add(h.root);blockKeys.set(h.root,k);

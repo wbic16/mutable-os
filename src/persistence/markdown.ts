@@ -72,7 +72,7 @@ export function importMarkdown(source: string, targets: readonly LinkTarget[] = 
   const document: ExistingBlockDto = { id, type: "document-block", metadata: { documentId: id }, children: [{ id: crypto.randomUUID(), type: "page-block", children }] };
   return { document, diagnostics };
 }
-export function admitMarkdown(repository: CanonicalRepository, bank: string, source: string, targets: readonly LinkTarget[] = []) {
+export function admitMarkdown(repository: CanonicalRepository, bank: string | undefined, source: string, targets: readonly LinkTarget[] = []) {
   const result = importMarkdown(source, targets), state = decodeBlockTree(result.document).state;
   const resource = captureNative(state, result.document.id!);
   return { ...admitNative(repository, nativeBytes(resource), bank), resourceId: resource.resourceId, diagnostics: result.diagnostics };
@@ -163,6 +163,7 @@ export function exportMarkdown(resource: DeepReadonly<ResourceSnapshot>, targets
       if (c.children.length) text += "\n\n" + children();
     }
     for (const [name, pk] of Object.entries(c.ownedRelations)) {
+      if (name === 'mutable:ghosts') { warn(c.payload.id, 'ghost-registry', 'Retired text is preserved in Mutable JSON'); continue; }
       const edge = slotEdge(name), target = resource.placements[pk].target;
       const metadata = target.kind === 'local' ? resource.contents[target.contentKey].payload.metadata as {title?: string} : undefined;
       const title = edge ? metadata?.title || edgeTitles[edge] : name;

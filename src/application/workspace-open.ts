@@ -175,28 +175,13 @@ export function workspaceOpen(session: WorkspaceSession) {
         if (!editor.features.nativeDocumentPersistence) throw new Error('Enable native Document support to open this file.');
         // Preserve the canonical resource and paired Save binding. A native file
         // must never be flattened into a legacy tree just to open it from here.
-        // childrenOf returns canonical placement keys, not projected node keys.
-        // Looking these up with editor.node misses an existing bank and creates
-        // a second owner, which native admission correctly rejects.
-        const state = editor.repository.readState();
-        const banks = editor.commands.childrenOf(root).filter(key => state.contents[state.placements[key].contentKey].viewType === 'workspace-object-bank-block');
-        if (banks.length > 1) throw new Error('Ambiguous workspace object bank.');
-        let createdBank: PlacementKey | undefined;
-        if (!banks.length) createdBank = editor.commands.insert({ id: crypto.randomUUID(), type: 'workspace-object-bank-block', children: [] }, { kind: 'at', parentKey: root, index: editor.commands.childrenOf(root).length });
-        try {
-          const native = nativeDocumentSession(editor);
-          const id = isNativeDocumentName(location.filename) ? await native.open(location, false, signal)
-            : await native.openCompatible(location, await native.defaultVault() ?? '.', signal);
-          signal.throwIfAborted();
-          const doc = documents().find(c => String((c.payload.metadata as any)?.documentId ?? c.payload.id) === id);
-          if (!doc) throw new Error('Opened Document is unavailable.');
-          return presentDocument(doc.key, id, location.filename);
-        } finally {
-          if (createdBank) {
-            const bank = editor.repository.state.placements[createdBank];
-            if (bank && !editor.repository.state.contents[bank.contentKey].children.length) editor.commands.remove(createdBank);
-          }
-        }
+        const native = nativeDocumentSession(editor);
+        const id = isNativeDocumentName(location.filename) ? await native.open(location, false, signal)
+          : await native.openCompatible(location, await native.defaultVault() ?? '.', signal);
+        signal.throwIfAborted();
+        const doc = documents().find(c => String((c.payload.metadata as any)?.documentId ?? c.payload.id) === id);
+        if (!doc) throw new Error('Opened Document is unavailable.');
+        return presentDocument(doc.key, id, location.filename);
       }
       const dto = await PersistenceService.loadDocument(location.filename, location.folder, signal);
       signal.throwIfAborted();

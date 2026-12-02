@@ -195,10 +195,12 @@ export class MinimapService {
 }
 
 export function pageForNode(editor: ReactiveEditor, nodeKey: NodeKey): NodeKey | undefined {
-  // The shared structural query includes children/owned relations, not inline
-  // Cells. Avoid creating proxies and a parent map for the entire Cell table.
-  return ancestorPath(editor, nodeKey).reverse().find(node =>
-    node.viewType === 'page-block' || node.viewType === 'fixed-size-page-block')?.key;
+  let node = editor.node(nodeKey);
+  const projection = node && editor.projections.get(node.viewId);
+  while (node) {
+    if (node.viewType === 'page-block' || node.viewType === 'fixed-size-page-block') return node.key;
+    node = projection?.parentOf(node.key);
+  }
 }
 
 export function nodeKeysForPage(editor: ReactiveEditor, pageKey: NodeKey): ReadonlySet<NodeKey> {

@@ -30,7 +30,7 @@ export function createEntityLookup() {
       }
       const pattern = match === 'exact' ? normalized : '%' + normalized.replace(/[\\%_]/g, '\\$&') + '%';
       const comparator = match === 'exact' ? '= ?' : "LIKE ? ESCAPE '\\'";
-      const eligible = "s.typename='codex/entity-reference' AND s.isDeleted=0 AND s.resolution IN ('direct','resolved') AND r.indexStatus IN ('complete','incomplete')";
+      const eligible = "s.typename='codex/entity-reference' AND s.isDeleted=0 AND s.isRetired=0 AND s.resolution IN ('direct','resolved') AND r.indexStatus IN ('complete','incomplete')";
       const scope = resourceId === undefined ? '' : ` AND EXISTS (SELECT 1 FROM StandoffProperty s JOIN Resource r ON r.guid=s.resourceGuid WHERE ${eligible} AND s.targetEntityGuid=e.guid AND s.resourceGuid=?)`;
       const args = resourceId === undefined ? [pattern] : [pattern, resourceId];
       const rows = [];

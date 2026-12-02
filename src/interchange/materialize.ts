@@ -1,3 +1,4 @@
+import { remapGhostProvenance } from '../features/ghosts/model';
 import { anchorType } from '../features/liminal/model';
 import {assertSemanticFragmentDefinitions,semanticCopyError} from '../block-tree/scoped-semantic-copy';
 import {ENTITY_REFERENCE} from '../feature-api/scoped-entities';
@@ -23,7 +24,7 @@ import type { ContentRecord, JsonObject, RepositoryState } from '../block-tree/t
 import { LIMITS, safeUrl, validateFragment, type InterchangeScope, type MutableFragment, type Reference } from './fragment';
 
 const passiveBlocks = new Set(['surface-block','side-block','resource-information-block','standoff-editor-block', 'plain-text-block', 'document-block', 'container-block', 'book-block', 'page-block', 'fixed-size-page-block', 'left-margin-block', 'right-margin-block', 'indented-list-block', 'table-block', 'table-row-block', 'table-cell-block', 'grid-block', 'grid-row-block', 'grid-cell-block', 'tab-row-block', 'tab-block', 'document-tab-row-block', 'document-tab-block']);
-const passiveProperties = new Set([anchorType, 'style/bold', 'style/italics', 'style/underline', 'style/strikethrough', 'style/strike', 'style/superscript', 'style/subscript', 'style/uppercase', 'style/highlight', 'style/highlighter', 'style/rectangle', 'style/rainbow', 'style/spiky', 'style/blur', 'style/glow', 'style/ghost', 'style/grayscale', 'style/sepia', 'style/invert', 'style/contrast-brightness', 'style/chromatic-aberration', 'style/motion-blur', 'style/grain', 'style/ink-bleed', 'style/turbulence', 'style/color', 'text/colour', 'text/background-colour', 'reference/url', 'codex/entity-reference', 'codex/block-reference']);
+const passiveProperties = new Set([anchorType, 'text/ghost', 'text/restored-from', 'text/historical-fragment', 'style/bold', 'style/italics', 'style/underline', 'style/strikethrough', 'style/strike', 'style/superscript', 'style/subscript', 'style/uppercase', 'style/highlight', 'style/highlighter', 'style/rectangle', 'style/rainbow', 'style/spiky', 'style/blur', 'style/glow', 'style/ghost', 'style/grayscale', 'style/sepia', 'style/invert', 'style/contrast-brightness', 'style/chromatic-aberration', 'style/motion-blur', 'style/grain', 'style/ink-bleed', 'style/turbulence', 'style/color', 'text/colour', 'text/background-colour', 'reference/url', 'codex/entity-reference', 'codex/block-reference']);
 const blockProperties = new Set(['block/alignment', 'block/alignment/left', 'block/alignment/right', 'block/alignment/center', 'block/font/size', 'block/font/size/h1', 'block/font/size/h2', 'block/font/size/h3', 'block/font/size/h4', 'block/font/size/half', 'block/font/size/three-quarters', 'block/indent', 'block/margin/top/20px', 'block/margin/top/40px']);
 export const opaque = (type: string, data: JsonObject, target?: Reference) => {
   const original = { type, data: clone(data), ...(target ? { target: clone(target) } : {}) };
@@ -44,6 +45,10 @@ export function materializeFragment(input: MutableFragment, scope: InterchangeSc
   const edges = new Map(f.placements.map(p => [p.localId, createPlacementKey()]));
   const definitions = new Map(f.definitions.map(d => [d.localId, crypto.randomUUID()]));
   const remap=(value:unknown)=>transferSemanticPointers(value,(kind,id)=>(kind==='block'?ids:definitions).get(id),f.provenance??{});
+  for (const b of f.blocks) {
+    remapGhostProvenance(b.data,ids);
+    for (const p of b.inline?.properties ?? []) remapGhostProvenance(p.attributes,ids);
+  }
   for(const b of f.blocks){remap(b.data);for(const p of [...b.blockProperties,...b.inline?.properties??[]])remap(p.attributes);for(const a of b.inline?.atoms??[])if(a.kind==='alternative')remap(a.properties.metadata);}
   for(const d of f.definitions)remap(d.attributes);
   const state: RepositoryState = { rootPlacementKey: edges.get(f.roots[0].placement)!, contents: {}, placements: {}, revision: 0 };
@@ -72,7 +77,7 @@ export function materializeFragment(input: MutableFragment, scope: InterchangeSc
       if (type === 'codex/block-reference') resolved &&= target.kind !== 'url' && target.object === 'block';
       if (type === 'reference/url') resolved &&= target.kind === 'url';
     }
-    if (type === anchorType) resolved &&= !!target && target.kind !== 'url' && target.object === 'block';
+    if (type === anchorType || type === 'text/ghost' || type === 'text/restored-from') resolved &&= !!target && target.kind !== 'url' && target.object === 'block';
     if (!allowed || !resolved) {
       // An inactive occurrence cannot retain a live annotationId: resolving it
       // could activate a supported shared definition. Retain its authored

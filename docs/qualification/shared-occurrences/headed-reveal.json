@@ -1,0 +1,278 @@
+{
+  "entryMs": 230.4000000357628,
+  "zoom": [
+    {
+      "scale": 0.5,
+      "portHeight": 1484,
+      "paperHeight": 9304,
+      "mounted": 18,
+      "virtual": true,
+      "same": true,
+      "anchorDrift": 0.3515625,
+      "alignment": 0,
+      "selection": {
+        "anchor": 10,
+        "head": 14
+      },
+      "revision": 118,
+      "editUndoRedo": true
+    },
+    {
+      "scale": 1,
+      "portHeight": 742,
+      "paperHeight": 9304,
+      "mounted": 12,
+      "virtual": true,
+      "same": true,
+      "anchorDrift": 0.703125,
+      "alignment": 0,
+      "selection": {
+        "anchor": 10,
+        "head": 14
+      },
+      "revision": 122,
+      "editUndoRedo": true
+    },
+    {
+      "scale": 1.2494743141821947,
+      "portHeight": 594,
+      "paperHeight": 9304,
+      "mounted": 12,
+      "virtual": true,
+      "same": true,
+      "anchorDrift": 0.8164062499999858,
+      "alignment": 0,
+      "selection": {
+        "anchor": 10,
+        "head": 14
+      },
+      "revision": 126,
+      "editUndoRedo": true
+    },
+    {
+      "scale": 2.0016435967946724,
+      "portHeight": 371,
+      "paperHeight": 9304,
+      "mounted": 12,
+      "virtual": true,
+      "same": true,
+      "anchorDrift": 0.3510308051974107,
+      "alignment": 0,
+      "selection": {
+        "anchor": 10,
+        "head": 14
+      },
+      "revision": 130,
+      "editUndoRedo": true
+    },
+    {
+      "scale": 0.9999936284758182,
+      "portHeight": 742,
+      "paperHeight": 9304,
+      "mounted": 12,
+      "virtual": true,
+      "same": true,
+      "anchorDrift": 0.4310790996375573,
+      "alignment": 0.0001220703125,
+      "selection": {
+        "anchor": 10,
+        "head": 14
+      },
+      "revision": 134
+    },
+    {
+      "scale": 0.4997916969946946,
+      "portHeight": 1485,
+      "paperHeight": 9304,
+      "mounted": 18,
+      "virtual": true,
+      "same": true,
+      "anchorDrift": 0.43906187367551297,
+      "alignment": 0,
+      "selection": {
+        "anchor": 10,
+        "head": 14
+      },
+      "revision": 134
+    },
+    {
+      "scale": 0.9999941341523405,
+      "portHeight": 742,
+      "paperHeight": 9304,
+      "mounted": 12,
+      "virtual": true,
+      "same": true,
+      "anchorDrift": 0.4011444698767974,
+      "alignment": 0.0001220703125,
+      "selection": {
+        "anchor": 10,
+        "head": 14
+      },
+      "revision": 134
+    }
+  ],
+  "reveals": [
+    {
+      "ms": 913.4000000357628,
+      "targetLookupMs": 0,
+      "initialRequestMs": 43.19999998807907,
+      "nativeRangeReads": 684,
+      "preMounted": false,
+      "firstMount": 23.900000035762787,
+      "ensureMs": 768.4000000357628,
+      "focusMs": 57.799999952316284,
+      "frame1": 880.6000000238419,
+      "rangeReads": 0,
+      "visible": true,
+      "selection": {
+        "anchor": 17,
+        "head": 17
+      },
+      "scale": 0.4999994437558254,
+      "portHeight": 1484,
+      "paperHeight": 10853,
+      "mounted": 19,
+      "virtual": true,
+      "same": false,
+      "browser": {
+        "LayoutDuration": 0.039071,
+        "RecalcStyleDuration": 0.42834,
+        "LayoutCount": 71,
+        "ScriptDuration": 0.34608700000000003
+      }
+    },
+    {
+      "ms": 470.10000002384186,
+      "targetLookupMs": 0.10000002384185791,
+      "initialRequestMs": 41.69999998807907,
+      "nativeRangeReads": 488,
+      "preMounted": false,
+      "firstMount": 22.5,
+      "ensureMs": 304.10000002384186,
+      "focusMs": 65.29999995231628,
+      "frame1": 436.89999997615814,
+      "rangeReads": 0,
+      "visible": true,
+      "selection": {
+        "anchor": 17,
+        "head": 17
+      },
+      "scale": 0.9999976738879971,
+      "portHeight": 742,
+      "paperHeight": 10853,
+      "mounted": 13,
+      "virtual": true,
+      "same": false,
+      "browser": {
+        "LayoutDuration": 0.01990200000000001,
+        "RecalcStyleDuration": 0.21046900000000002,
+        "LayoutCount": 19,
+        "ScriptDuration": 0.15349100000000004
+      }
+    },
+    {
+      "ms": 406,
+      "targetLookupMs": 0.10000002384185791,
+      "initialRequestMs": 44.200000047683716,
+      "nativeRangeReads": 432,
+      "preMounted": false,
+      "firstMount": 24.80000001192093,
+      "ensureMs": 279.30000001192093,
+      "focusMs": 51.10000002384186,
+      "frame1": 373.10000002384186,
+      "rangeReads": 0,
+      "visible": true,
+      "selection": {
+        "anchor": 17,
+        "head": 17
+      },
+      "scale": 1.2494739350818453,
+      "portHeight": 594,
+      "paperHeight": 10853,
+      "mounted": 12,
+      "virtual": true,
+      "same": false,
+      "browser": {
+        "LayoutDuration": 0.015565999999999997,
+        "RecalcStyleDuration": 0.17754999999999999,
+        "LayoutCount": 17,
+        "ScriptDuration": 0.127954
+      }
+    },
+    {
+      "ms": 355.69999998807907,
+      "targetLookupMs": 0.10000002384185791,
+      "initialRequestMs": 35.10000002384186,
+      "nativeRangeReads": 360,
+      "preMounted": false,
+      "firstMount": 19,
+      "ensureMs": 235.19999998807907,
+      "focusMs": 48.19999998807907,
+      "frame1": 322.69999998807907,
+      "rangeReads": 0,
+      "visible": true,
+      "selection": {
+        "anchor": 17,
+        "head": 17
+      },
+      "scale": 2.0016359041381633,
+      "portHeight": 371,
+      "paperHeight": 10853,
+      "mounted": 10,
+      "virtual": true,
+      "same": false,
+      "browser": {
+        "LayoutDuration": 0.014446,
+        "RecalcStyleDuration": 0.1528370000000001,
+        "LayoutCount": 15,
+        "ScriptDuration": 0.10889400000000005
+      }
+    }
+  ],
+  "fitWidthGutter": 48.447265625,
+  "overview": {
+    "before": {
+      "mounted": 10,
+      "scale": 1.523978955817945,
+      "top": 464.5,
+      "left": 624.5,
+      "revision": 138
+    },
+    "preview": {
+      "handlerMs": 35.299999952316284,
+      "ms": 64.59999996423721,
+      "mounted": 10,
+      "pixelWidth": 49,
+      "pixelHeight": 694,
+      "fitted": true,
+      "inert": true,
+      "focused": true
+    },
+    "after": {
+      "mounted": 10,
+      "scale": 1.523978955817945,
+      "top": 464.5,
+      "left": 624.5,
+      "selection": {
+        "anchor": 3,
+        "head": 8
+      },
+      "focus": true,
+      "same": true,
+      "text": true,
+      "mountEvents": 0,
+      "revision": 138
+    }
+  },
+  "roundTrip": {
+    "old": {
+      "left": 624.5,
+      "top": 464.5
+    },
+    "now": {
+      "left": 624.5,
+      "top": 464.5
+    },
+    "revisionDelta": 0
+  }
+}

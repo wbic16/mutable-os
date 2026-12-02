@@ -21,7 +21,7 @@ export function recognizeCompatibleDocument(bytes: Uint8Array) {
       if(!node||typeof node!=='object'||Array.isArray(node)||typeof node.type!=='string'||typeof node.id!=='string'||!node.id.trim()||ids.has(node.id))throw Error('Missing or duplicate authored Block identity in compatible Document');
       ids.add(node.id);
       if(node.children!=null){if(!Array.isArray(node.children))throw Error('Invalid Document children');for(const child of node.children)check(child,depth+1);}
-      if(node.relation!=null){if(typeof node.relation!=='object'||Array.isArray(node.relation))throw Error('Invalid Document relations');for(const [name,child] of Object.entries(node.relation))if((slotEdge(name)||name==='leftMargin'||name==='rightMargin'||name.startsWith('superposition:'))&&child!=null)check(child,depth+1);}
+      if(node.relation!=null){if(typeof node.relation!=='object'||Array.isArray(node.relation))throw Error('Invalid Document relations');for(const [name,child] of Object.entries(node.relation))if((name === 'mutable:ghosts' || slotEdge(name)||name==='leftMargin'||name==='rightMargin'||name.startsWith('superposition:'))&&child!=null)check(child,depth+1);}
     };
     check(value);state=decodeBlockTree(value).state;format='legacy-block-tree';
   }

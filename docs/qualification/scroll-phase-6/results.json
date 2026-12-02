@@ -1,0 +1,42 @@
+{
+  "sourceRelocation": true,
+  "missingMarkerAndRelink": true,
+  "independentSaves": true,
+  "repeatedAndInsertedVisits": true,
+  "displacedJottings": true,
+  "synopticDocuments": 2,
+  "presentationRevisionUnchanged": true,
+  "semanticCounts": {
+    "relationships": 4,
+    "claims": 1
+  },
+  "documentAndOwnedNoteWaypoints": true,
+  "flintContext": true,
+  "structuralFallback": true,
+  "unavailableAndRetired": true,
+  "staleWriteRejected": true,
+  "rearrangedAndReopened": true,
+  "work": [
+    {
+      "distant": 0,
+      "inventories": 0,
+      "resolutions": 0,
+      "snapshots": 0,
+      "editors": 13,
+      "occurrences": 2,
+      "restored": true,
+      "requests": 0
+    },
+    {
+      "distant": 100,
+      "inventories": 0,
+      "resolutions": 0,
+      "snapshots": 0,
+      "editors": 13,
+      "occurrences": 2,
+      "restored": true,
+      "requests": 0
+    }
+  ],
+  "errors": []
+}

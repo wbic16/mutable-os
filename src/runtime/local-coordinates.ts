@@ -3,7 +3,12 @@
  * drawing/geometry divides by scale. Scroll offsets are already local units.
  * A host supplies the cumulative scale; rotation/skew/perspective are unsupported.
  */
-export interface LocalCoordinates { scale(): number }
+export interface LocalCoordinates {
+  scale(): number;
+  /** A native scrollport transformed together with its contents. Its layout sizes,
+   * scroll offsets and content extents all remain in the same local units. */
+  scaledScrollport?(): HTMLElement | undefined;
+}
 export const identityCoordinates: LocalCoordinates = Object.freeze({ scale: () => 1 });
 
 export function coordinateScale(value: number): number {

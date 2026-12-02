@@ -92,14 +92,15 @@ async function present(scenario) {
     noteEditors:frame.querySelectorAll('.liminal-body .reactive-standoff-flow').length};
 }
 
-function instrument() {
+export function instrument() {
   const {editor,view,text} = window.proof;
   const active=editor.focus.state.focusedKey;
   const sentinel=Object.values(view.state.nodes).find(n=>n.viewType==='standoff-editor-block'&&n.key!==active&&n.key!==text.key);
-  const counts={commits:0,residentInlineCommits:0,referenceRebuilds:0,projectionRebuilds:0,unrelatedAnnotationReads:0,unrelatedPayloadReads:0};
+  const counts={commits:0,boundedInlineCommits:0,residentInlineCommits:0,referenceRebuilds:0,projectionRebuilds:0,unrelatedAnnotationReads:0,unrelatedPayloadReads:0};
   const restores=[];
   restores.push(editor.repository.subscribeChanges(change=>{
     counts.commits++;
+    if(change.inlineOwner)counts.boundedInlineCommits++;
     if(change.residentPayload && change.inlineOwner)counts.residentInlineCommits++;
   }));
   function wrap(object,method,counter,countIf=()=>true){

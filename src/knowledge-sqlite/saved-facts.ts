@@ -6,7 +6,7 @@ import {encodeFacts} from '../knowledge/transport';
 import type {Facts} from '../knowledge/facts';
 const unpack=(s:string)=>decodeAuthoredValue(JSON.parse(s)) as any;
 const rawKey=(v:unknown)=>JSON.stringify(encodeAuthoredValue(v));
-const PROFILE='mutable-saved-sql-v4:';
+const PROFILE='mutable-saved-sql-v5:';
 export interface SqlFactsRequest {resourceId:string;path:string;byteHash:string;policy:ExtractionPolicy}
 /** Copy only one consistent bounded SQL snapshot; async semantic work starts after the read transaction. */
 function snapshot(db:any,request:SqlFactsRequest,check:()=>void){
@@ -28,6 +28,7 @@ function snapshot(db:any,request:SqlFactsRequest,check:()=>void){
    if(seen.has(edge.targetBlockGuid))continue;seen.add(edge.targetBlockGuid);
    const b=block.get(resource.guid,edge.targetBlockGuid);if(!b)throw Error('Saved SQL local Block unavailable');
    const attrs=decode(b.attributes),payload=attrs.payload;
+   if (payload.metadata?.ghost) continue;
    const omitted=opaqueType(b.typename,request.policy)||b.coordinate!=='cell'&&!nativeTextTypes.includes(b.typename)&&typeof payload.text==='string'&&!!payload.text;
    const item:any={b,payload,ordinal,omitted};visits.push(item);if(omitted)continue;
    if(b.coordinate){item.runs=runs.all(b.guid).map((r:any)=>{bytes+=r.text.length*2+(r.boundaries?.length??0);if(bytes>64*1024*1024)throw Error('Saved SQL snapshot budget exceeded');return {text:r.text,...r.boundaries!==null?{boundaries:JSON.parse(r.boundaries)}:{}};});if(!item.runs.length)throw Error('Saved SQL text runs unavailable');}

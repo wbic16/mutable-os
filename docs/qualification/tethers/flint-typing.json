@@ -1,0 +1,99 @@
+{
+  "baseline": "7fa5786",
+  "vaultSize": 1000,
+  "fixture": "Michelangelo, 1507-02-13",
+  "runs": {
+    "before": {
+      "characters": 499,
+      "paragraphs": 8,
+      "sync": {
+        "median": 1.100000023841858,
+        "p95": 1.899999976158142,
+        "max": 5.400000035762787
+      },
+      "frame": {
+        "median": 20,
+        "p95": 48.700000047683716,
+        "max": 74.40000003576279
+      },
+      "queuedCaret": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      },
+      "restored": true,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "statusReads": 0,
+      "serviceRequests": 0,
+      "vaultWork": {
+        "calls": [],
+        "updates": 0,
+        "rows": 0
+      },
+      "warm": {
+        "sync": {
+          "median": 1.100000023841858,
+          "p95": 1.4000000357627869,
+          "max": 1.4000000357627869
+        },
+        "frame": {
+          "median": 20.200000047683716,
+          "p95": 67.09999996423721,
+          "max": 98.89999997615814
+        },
+        "restored": true,
+        "snapshots": 0,
+        "vaultRows": 0,
+        "statusReads": 0
+      },
+      "condition": "space-independent"
+    },
+    "after": {
+      "characters": 499,
+      "paragraphs": 8,
+      "sync": {
+        "median": 1.100000023841858,
+        "p95": 1.899999976158142,
+        "max": 5.300000011920929
+      },
+      "frame": {
+        "median": 20,
+        "p95": 48.5,
+        "max": 74.89999997615814
+      },
+      "queuedCaret": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      },
+      "restored": true,
+      "snapshots": 0,
+      "vaultRows": 0,
+      "statusReads": 0,
+      "serviceRequests": 0,
+      "vaultWork": {
+        "calls": [],
+        "updates": 0,
+        "rows": 0
+      },
+      "warm": {
+        "sync": {
+          "median": 1.100000023841858,
+          "p95": 1.300000011920929,
+          "max": 1.399999976158142
+        },
+        "frame": {
+          "median": 19.799999952316284,
+          "p95": 68.90000003576279,
+          "max": 79.39999997615814
+        },
+        "restored": true,
+        "snapshots": 0,
+        "vaultRows": 0,
+        "statusReads": 0
+      },
+      "condition": "space-independent"
+    }
+  }
+}

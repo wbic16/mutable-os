@@ -1,3 +1,4 @@
+import { isGhostAnchor, structuralGhostAnchors } from '../features/ghosts/model';
 import { clearNoteIdentity, isNote } from '../features/liminal/model';
 import { clone } from '../block-tree/clone';
 import { isReadingRelation, removedReadingOperations } from '../block-tree/inline-alternative';
@@ -54,6 +55,7 @@ export function planCompactFragmentInsertion(source:RepositoryState, segments:Cr
   }
   for(const p of Object.values(fragment.state.placements))if(p.kind!=='inline'&&!rootEdges.has(p.key))put({kind:'put-placement',record:clone(p)});
   const start=segments[0].start,end=segments.at(-1)!.end,last=source.contents[source.placements[segments.at(-1)!.placementKey].contentKey];
+  const ghosts=segments.length===1 && roots.length===1 ? undefined : structuralGhostAnchors(segments.map(s=>({...s,properties:source.contents[source.placements[s.placementKey].contentKey].payload.standoffProperties})));
   const prefix=inlineSlice(first.compactInline.spans,0,start),suffix=inlineSlice(last.compactInline!.spans,end,contentLength(last));
   const relations={...first.ownedRelations,...last.ownedRelations};
   const outputs:string[]=[];
@@ -67,7 +69,7 @@ export function planCompactFragmentInsertion(source:RepositoryState, segments:Cr
     c.wireRelation=Object.keys(c.ownedRelations).length?'present':'omitted';
     c.payload.standoffProperties=segments.length===1&&roots.length===1?
       [...(replaceCompact({...first,ownedRelations:{...first.ownedRelations,...incoming.ownedRelations}},start,end,atoms).payload.standoffProperties as JsonObject[]??[]),...shifted(annotations(incoming),start)]:
-      [...(head?clipCompactProperties(first.payload.standoffProperties,0,start,contentLength(first),0):[]),...shifted(annotations(incoming),head?start:0),...(tail?clipCompactProperties(last.payload.standoffProperties,end,contentLength(last),contentLength(last),(head?start:0)+contentLength(incoming)-end):[])];
+      [...(head?[...clipCompactProperties(first.payload.standoffProperties,0,start,contentLength(first),0).filter(p=>!isGhostAnchor(p)),...ghosts!.prefix]:[]),...shifted(annotations(incoming),head?start:0),...(tail?shifted([...clipCompactProperties(last.payload.standoffProperties,end,contentLength(last),contentLength(last)).filter(p=>!isGhostAnchor(p)),...ghosts!.suffix],(head?start:0)+contentLength(incoming)):[])];
     for(const p of c.payload.standoffProperties as JsonObject[])if(typeof p.id==='string'){if(occurrenceIds.has(p.id))p.id=crypto.randomUUID();occurrenceIds.add(p.id as string);}
     put({kind:'put-content',record:c});if(!head)put({kind:'put-placement',record:clone(fragment.state.placements[pk])});outputs.push(pk);
   }
@@ -117,8 +119,10 @@ export function planFragmentInsertion(source: RepositoryState, segments: CrossTe
   left.payload.standoffProperties = clipProperties(first.payload.standoffProperties, 0, start, first.inlineContent.length, 0);
   // Do not duplicate an affinity-boundary point in an empty surviving side.
   left.payload.standoffProperties = (left.payload.standoffProperties as JsonObject[]).filter(p => p.isZeroWidth !== true || p.start !== start || p.affinity === 'before');
+  const ghosts=structuralGhostAnchors(segments.map((s,i)=>({...s,properties:records[i].payload.standoffProperties})));
+  left.payload.standoffProperties=[...annotations(left).filter(p=>!isGhostAnchor(p)),...ghosts.prefix];
   const suffixCells = last.inlineContent.slice(end);
-  const suffixProperties = clipProperties(last.payload.standoffProperties, end, last.inlineContent.length, last.inlineContent.length).filter(p => p.isZeroWidth !== true || p.start !== 0 || p.affinity === 'after');
+  const suffixProperties = clipProperties(last.payload.standoffProperties, end, last.inlineContent.length, last.inlineContent.length).filter(p => p.isZeroWidth !== true || p.start !== 0 || p.affinity === 'after').filter(p=>!isGhostAnchor(p)).concat(ghosts.suffix);
   const output: string[] = [];
   const incoming = [...fragment.roots];
   if (slices[0].openStart && canMerge(rootRecords[0])) {

@@ -11,10 +11,10 @@ export class DocumentHostPresentations {
   private leases = new Map<string, { restore():void }>();
   constructor(private editor: ReactiveEditor) {}
   private scroller(session:RetainedDocumentSession) { return session.host.port?.scrollport ?? session.element; }
-  remember(session:RetainedDocumentSession) {
+  remember(session:RetainedDocumentSession, preferredKey?:string) {
     const host=this.scroller(session), previous=this.bookmarks.get(session.id);
     if(!session.current() || !host.isConnected || host.closest('[hidden],[inert]'))return;
-    const key=[this.editor.focus.state.focusedKey,this.editor.focus.state.lastFocusedKey,previous?.key].find(k=>k&&session.projection.node(k));
+    const key=[this.editor.focus.state.focusedKey,this.editor.focus.state.lastFocusedKey,preferredKey,previous?.key].find(k=>k&&session.projection.node(k));
     const mount=key?this.editor.mounts.get(key):undefined;
     const inline=mount?.captureInlineSelection?.() ?? (key?this.editor.mounts.inlineSelection(key):undefined) ?? (key===previous?.key?previous?.inline:undefined);
     const node=key?session.projection.node(key):undefined;

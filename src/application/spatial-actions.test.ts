@@ -13,7 +13,7 @@ afterEach(() => { sessions.splice(0).forEach(s => s.dispose()); vi.unstubAllGlob
 const doc = (): ExistingBlockDto => ({ id: "doc", type: "document-block", metadata: { documentId: "doc", folder: ".", filename: "Shared.json" }, children: [{ id: "text", type: "plain-text-block", text: "Shared original" }] });
 const fixture = (): ExistingBlockDto => ({ id: "work", type: "workspace-block", children: [0, 1].map(i => ({ id: `window-${i}`, type: "document-window-block", metadata: { title: `Document ${i}`, position: { x: i * 900, y: 17 }, size: { w: 840, h: 620 } }, children: [doc()] })) });
 function open(dto = fixture(), canvas = false, spatial = true, deskObjects = true) {
-  const s = new WorkspaceSession(materializeLocalWorkspace(dto), { features: { canvasWorkspace: canvas, spatialWorkspace: spatial, spatialDeskObjects: deskObjects } }); sessions.push(s); return s;
+  const s = new WorkspaceSession(materializeLocalWorkspace(dto), { features: { canvasWorkspace: canvas, spatialWorkspace: spatial, spatialDeskObjects: deskObjects, textualWorkspace: false } }); sessions.push(s); return s;
 }
 describe("Spatial application boundary", () => {
   it("defaults off; exposes independent availability across all four flag combinations", () => {

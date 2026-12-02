@@ -16,7 +16,7 @@ import { normalizePolicy, opaqueType, nativeTextTypes, sourceTextTypes, type Ext
 import type { RepositoryState, ContentRecord } from '../block-tree/types';
 
 const namespace='38e2b9ce-d3e7-5a14-b67d-b265437bcad8';
-export const PROFILE='mutable-saved-sql-v4';
+export const PROFILE='mutable-saved-sql-v5';
 // Extraction changes invalidate evidence, not the stable identity of authored SQL objects.
 const identityProfile='mutable-saved-sql-v1';
 const digest=(v:string|Uint8Array)=>createHash('sha256').update(v).digest('hex');
@@ -36,7 +36,7 @@ function legacy(dto:any):RepositoryState {
     requireValue(b&&typeof b==='object'&&!Array.isArray(b)&&id(b.type),'invalid legacy Block');
     requireValue(++count<=100000,'Block budget exceeded');
     if(b.children!=null){requireValue(Array.isArray(b.children),'invalid legacy children');b.children.forEach(check);}
-    if(b.relation!=null){requireValue(typeof b.relation==='object'&&!Array.isArray(b.relation),'invalid legacy relations');for(const [name,v]of Object.entries(b.relation))if(slotEdge(name)||['leftMargin','rightMargin'].includes(name)||name.startsWith('superposition:'))if(v&&typeof v==='object'&&!Array.isArray(v))check(v);}
+    if(b.relation!=null){requireValue(typeof b.relation==='object'&&!Array.isArray(b.relation),'invalid legacy relations');for(const [name,v]of Object.entries(b.relation))if(name==='mutable:ghosts'||slotEdge(name)||['leftMargin','rightMargin'].includes(name)||name.startsWith('superposition:'))if(v&&typeof v==='object'&&!Array.isArray(v))check(v);}
   };check(dto);return decodeBlockTree(dto).state;
 }
 
@@ -132,7 +132,7 @@ export async function projectSaved(bytes:Uint8Array,vaultGuid:string,policy?:Ext
     if(!sourceTextTypes.includes(c.viewType)&&p.standoffProperties!==undefined){requireValue(Array.isArray(p.standoffProperties),'invalid StandoffProperties');p.standoffProperties.forEach((raw:any,ordinal:number)=>{
       requireValue(raw&&typeof raw==='object'&&!Array.isArray(raw),'invalid StandoffProperty');
       const a=resolveLinkedProperty(state,raw,c.key),owner=linkedDefinitionOwner(state,raw,c.key),external=externalDefinitionLink(raw);
-      const definition=owner?.payload.linkedAnnotations?.[raw.annotationId];
+      const definition=bag(owner?.payload.linkedAnnotations)[raw.annotationId];
       const resolved=!!definition&&!external;
       const zeroWidth=raw.isZeroWidth===true;
       const nativeCode=c.viewType==='standoff-code-mirror-block',codePoints=nativeCode?[...text!]:[];
@@ -149,11 +149,11 @@ export async function projectSaved(bytes:Uint8Array,vaultGuid:string,policy?:Ext
         typename:typeof a.type==='string'?a.type:null,startIndex,endIndex,coordinate:segmentCoordinate,
         text:zeroWidth?'':nativeCode?codePoints.slice(raw.start,raw.end+1).join(''):coordinate==='cell'?units.slice(raw.start,raw.end+1).map(c=>c.viewType==='text-cell'?c.payload.text:'\ufffc').join(''):text!.slice(raw.start,raw.end+1),
         value:scalar(a.value),valueJson:json(a.value),targetEntityGuid:a.type==='codex/entity-reference'&&id(a.value)?a.value:null,
-        targetBlockGuid:a.type==='codex/block-reference'&&id(a.value)?a.value:null,targetResourceGuid:a.type==='codex/block-reference'&&id(bag(a.metadata).documentId)?bag(a.metadata).documentId:null,
+        targetBlockGuid:(a.type==='codex/block-reference'||a.type==='text/ghost'||a.type==='text/restored-from')&&id(a.value)?a.value:null,targetResourceGuid:a.type==='codex/block-reference'&&id(bag(a.metadata).documentId)?bag(a.metadata).documentId:null,
         definitionResourceGuid:raw.annotationId?definitionResourceGuid:null,definitionBlockGuid:raw.annotationId?owner?.payload.id??null:null,definitionAnnotationId:raw.annotationId??null,
-        definitionHash:resolved?digest(json(definition)):null,definitionTarget:external?json(external):null,resolution:raw.annotationId?(resolved?'resolved':'unresolved'):'direct',isDeleted:a.isDeleted?1:0,topology:null,attributes:json(raw),...attribution(a)});
+        definitionHash:resolved?digest(json(definition)):null,definitionTarget:external?json(external):null,resolution:raw.annotationId?(resolved?'resolved':'unresolved'):'direct',isDeleted:a.isDeleted?1:0,isRetired:p.metadata?.ghost?1:0,topology:null,attributes:json(raw),...attribution(a)});
     });}
-    if(coordinate&&!suppressed.has(c.key)) {const source=await canonicalSearchSource(state,c.key,0,undefined,20*1024*1024);out.runs=source.runs.map((r,ordinal)=>({blockGuid:blockId,ordinal,text:r.text,boundaries:r.boundaries?JSON.stringify(r.boundaries):null}));}
+    if(coordinate&&!p.metadata?.ghost&&!suppressed.has(c.key)) {const source=await canonicalSearchSource(state,c.key,0,undefined,20*1024*1024);out.runs=source.runs.map((r,ordinal)=>({blockGuid:blockId,ordinal,text:r.text,boundaries:r.boundaries?JSON.stringify(r.boundaries):null}));}
     if(suppressed.has(c.key))warn('Opaque application text excluded from search; authored structure retained');
     result.blocks.push(out);
   }

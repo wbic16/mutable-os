@@ -7,6 +7,7 @@ interface Segment { note: string; id: string; passage: string; order: number }
 /** Sparse reverse lookup. Populate it while the projection already admits a
  * text block. Only membership and relative order are reactive. */
 export class NoteSourceIndex {
+  constructor(private readonly type: string = anchorType) {}
   private readonly sources = new Map<string, Segment[]>();
   private readonly store = createStore<Record<string, Record<string, Segment[]>>>({});
   private readonly marked = createStore<Record<string, boolean | undefined>>({});
@@ -17,7 +18,7 @@ export class NoteSourceIndex {
   update(content: string, properties: unknown) {
     const before = this.sources.get(content);
     if ((!Array.isArray(properties) || !properties.length) && !before) return;
-    const rows: JsonObject[] = Array.isArray(properties) ? properties.filter(p => p?.type === anchorType &&
+    const rows: JsonObject[] = Array.isArray(properties) ? properties.filter(p => p?.type === this.type &&
       !p.isDeleted && typeof p.value === 'string' && typeof p.id === 'string') : [];
     const next = rows.sort((a,b) => Number(a.start) - Number(b.start))
       .map((p, order) => ({note: String(p.value), id: String(p.id), passage: String(p.passageId || p.id), order}));

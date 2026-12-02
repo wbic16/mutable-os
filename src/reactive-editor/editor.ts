@@ -1,3 +1,5 @@
+import { ghostMetadata } from '../features/ghosts/model';
+import { unwrite } from '../features/ghosts/commands';
 import {noteSourcePlacements} from '../features/liminal/commands';
 import {inlineLength} from '../block-tree/inline-sequence';
 import { characterIndex, characterSelector } from '../rendering/character-address';
@@ -212,6 +214,18 @@ export class ReactiveEditor {
     const decoded = loadedWorkspace ? { state: loadedWorkspace.state } : isHistoryDocument(dto) ? decodeHistoryDocument(dto) : decodeBlockTree(dto as ExistingBlockDto);
     this.repository = new CanonicalRepository(this.features.reversibleBlocks ? upgradeLegacySurfaces(decoded.state) : decoded.state, {compactCanonicalText:this.features.compactCanonicalText, residentCellBoundaries:this.features.residentCellBoundaries});
     this.textProtection = new NativeTextProtection(this.repository);
+    this.textProtection.register(record => !!ghostMetadata(record.payload));
+    if (this.features.ghostBlocks) this.commandRegistry.register<{anchor:number;head:number;revision?:number}>({
+      id: 'ghost.unwrite', label: 'Unwrite',
+      canExecute: ({targetKey,args}) => {
+        const selection = args ?? this.mounts.get(targetKey)?.captureInlineSelection?.();
+        return !!selection && selection.anchor !== selection.head && this.canEditText(targetKey);
+      },
+      execute: ({targetKey,args}) => {
+        const selection = args ?? this.mounts.get(targetKey)?.captureInlineSelection?.();
+        if (selection) unwrite(this,targetKey,selection,args?.revision);
+      },
+    });
     const protectedInput=(event:Event)=>{
       // SDK read-only is synchronised by its adapter; canonical admission remains authoritative.
       if(editorInputBoundary(event))return;
@@ -340,6 +354,7 @@ export class ReactiveEditor {
       this.features.reversibleBlocks,
       this.features.identityDomCharacterAddressing,
       this.features.liminalSpaces,
+      this.features.ghostBlocks,
     );
     this.projections.set(viewId, projection);
     return projection;
@@ -490,7 +505,8 @@ export class ReactiveEditor {
     const node = this.node(nodeKey), projection = node && this.projections.get(node.viewId);
     const parent = projection?.parentOf(nodeKey);
     const index = parent?.children.indexOf(nodeKey) ?? -1;
-    return index >= 0 ? projection!.state.nodes[parent!.children[index + direction]] : undefined;
+    const adjacent = index >= 0 ? parent!.children[index + direction] : undefined;
+    return adjacent && projection!.bodyChildVisible?.(parent!.key, adjacent) !== false ? projection!.state.nodes[adjacent] : undefined;
   }
 
   adjacentEditable(nodeKey: NodeKey, direction: -1 | 1) {

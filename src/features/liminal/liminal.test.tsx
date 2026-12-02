@@ -8,7 +8,7 @@ import { captureNative, decodeNative, nativeText } from '../../persistence/nativ
 import { resourceToRepository } from '../../history/durable-core';
 import { encodeDocument } from '../../block-tree/codecs';
 import { addNote } from './commands';
-import { noteActions } from './presentation';
+import { hostFor, noteActions } from './presentation';
 import { serializeSelection } from '../../interchange/serializer';
 import { packageFragment } from '../../interchange/package/native';
 import { materializeFragment } from '../../interchange/materialize';
@@ -17,7 +17,7 @@ import { publicProjection } from '../../publication/projection';
 import { scopeNodes, resolveSearchScope } from '../../runtime/text-search';
 import { revealMatch } from '../../runtime/reveal-match';
 import { workingState } from './working-state';
-import { edges, edgeTitles, spaceSlot } from './model';
+import { edges, spaceSlot } from './model';
 
 const disposers: (() => void)[] = [];
 afterEach(() => { while (disposers.length) disposers.pop()!(); document.body.replaceChildren(); });
@@ -50,7 +50,7 @@ it.each([false, true])('creates an anchored page note atomically, navigates, edi
   const textKey = paragraph.dataset.runtimeKey!;
   expect(editor.focus.state.focusedKey).toBe(textKey);
   editor.commands.replaceInlineRange(textKey, 0, 0, 'Letter');
-  const fold = root.querySelector<HTMLButtonElement>('[aria-label="Collapse Footnotes"]')!;
+  const fold = root.querySelector<HTMLButtonElement>('[aria-label="Close Footnotes"]')!;
   fold.click();
   expect(root.querySelector('.liminal-south')).toBeNull();
   root.querySelector<HTMLButtonElement>('.liminal-marker')!.click();
@@ -76,7 +76,7 @@ it('opens four independent empty surfaces with zero commits and preserves the pr
   const {editor, root, node} = setup(false);
   const mount = editor.mounts.get(node('p').key);
   const revision = editor.repository.state.revision;
-  for (const edge of edges) Array.from(root.querySelectorAll<HTMLButtonElement>('details button')).find(b => b.textContent === edgeTitles[edge])!.click();
+  for (const edge of edges) hostFor(editor,node('page').key)!.reveal(edge);
   expect(root.querySelectorAll('.liminal-panel')).toHaveLength(4);
   expect(editor.repository.state.revision).toBe(revision);
   expect(editor.mounts.get(node('p').key)).toBe(mount);
@@ -90,7 +90,7 @@ it('renumbers by passage order, moves the same note and restores its placement o
   const saved = (source.payload.standoffProperties as any[]).map(p => ({...p}));
   expect(saved).toMatchObject([{start:3,end:3,isZeroWidth:true},{start:0,end:0,isZeroWidth:true}]);
   const row = root.querySelector<HTMLElement>('[data-liminal-note="' + saved[0].value + '"]')!;
-  expect(row.querySelector('.liminal-backlink')!.textContent).toBe('2');
+  expect(row.querySelector('.liminal-backlink')!.textContent).toBe('F2');
   const initial = node(saved[0].value);
   const nested = initial.key;
   editor.commands.replaceInlineRange(nested,0,0,'Moved');
@@ -186,7 +186,7 @@ it('reopens a folded Find result, exports a renamed appendix and remaps copied n
   editor.commands.replaceInlineRange(para, 0, 0, 'Supplementary evidence');
   const field = panel.querySelector('header input') as HTMLInputElement;
   field.value = 'Evidence & sources'; field.dispatchEvent(new Event('change', {bubbles:true}));
-  panel.querySelector<HTMLButtonElement>('[aria-label="Collapse Evidence & sources"]')!.click();
+  panel.querySelector<HTMLButtonElement>('[aria-label="Close Evidence & sources"]')!.click();
   expect(panel.isConnected).toBe(false);
   const scope = resolveSearchScope(editor, source.key, 'document');
   const result = scopeNodes(editor, scope).found.find(r => r.node.key === para)!;
@@ -239,7 +239,7 @@ it('associates an independent note, rejects stale picker coordinates, removes in
   const {editor, node, root} = setup(true);
   const page=node('page'), source=node('p'), other=node('other');
   const pageFrame=root.querySelector('.reactive-page .liminal-frame')!;
-  pageFrame.querySelectorAll<HTMLButtonElement>('details button')[2].click();
+  hostFor(editor,page.key)!.reveal('east');
   pageFrame.querySelector<HTMLButtonElement>('[aria-label="Add note to Right notes"]')!.click();
   await Promise.resolve();
   const noteElement=pageFrame.querySelector<HTMLElement>('[data-liminal-note]')!;
@@ -313,7 +313,7 @@ it('shares note edits and preserves independent navigation, dimensions, scrollin
   const body=pane.querySelector<HTMLElement>('.liminal-body')!;
   body.scrollTop=11;body.dispatchEvent(new Event('scroll'));
   expect(root.querySelector<HTMLElement>('.liminal-east .liminal-body')!.scrollTop).toBe(0);
-  pane.querySelector<HTMLButtonElement>('[aria-label^="Collapse"]')!.click();
+  pane.querySelector<HTMLButtonElement>('[aria-label^="Close"]')!.click();
   expect(host.querySelector('.liminal-east')).toBeNull();expect(root.querySelector('.liminal-east')).toBeTruthy();
 });
 
@@ -428,6 +428,8 @@ it.each([false, true])('uses the four toolbar shortcuts and leaves ordinary spac
     });
   }
   expect(sourceMount.captureText!()).toBe('a😀bc');
+  toolbar.querySelector<HTMLButtonElement>('[aria-label="Drawers"]')!.click();
+  toolbar.querySelector<HTMLButtonElement>('[data-kind="south"]')!.click();
   const panel = root.querySelector('.liminal-south')!;
   panel.querySelector<HTMLButtonElement>('[aria-label="Write in Footnotes"]')!.click();
   await Promise.resolve();
@@ -446,7 +448,7 @@ it.each([false, true])('uses the four toolbar shortcuts and leaves ordinary spac
   editor.commands.splitStandoff(note.key, 4);
   editor.commands.insertEmptyStandoffSibling(note.key, 'before');
   expect(panel.querySelectorAll('[data-liminal-note]')).toHaveLength(1);
-  expect(panel.querySelector('.liminal-backlink')!.textContent).toBe('1');
+  expect(panel.querySelector('.liminal-backlink')!.textContent).toBe('F1');
   expect(() => editor.commands.joinStandoff(space.children[0], note.key)).toThrow('Delete note');
   editor.repository.undo();
   editor.repository.undo();
@@ -467,7 +469,7 @@ it.each([false, true])('keeps inline markers outside authored coordinates while 
   expect(markers()[0]).toBe(flow.firstElementChild);
   expect(markers()[1].previousElementSibling?.textContent).toBe('😀');
   expect(markers()[3]).toBe(flow.lastElementChild);
-  expect(root.querySelectorAll('.liminal-controls')).toHaveLength(1);
+  expect(root.querySelector('.liminal-controls')).toBeNull();
   expect(mount.captureText!()).toBe('a😀bc');
   const unrelated = vi.spyOn(editor.repository,'snapshot');
   const geometry = vi.spyOn(editor.mounts.get(node('other').key)!.focusElement,'getBoundingClientRect');

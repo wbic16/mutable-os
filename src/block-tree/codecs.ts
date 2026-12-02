@@ -12,7 +12,7 @@ import type {
   WireCollectionState,
 } from "./types";
 
-const ownedRelationNames = new Set(["leftMargin", "rightMargin", ...edges.map(spaceSlot)]);
+const ownedRelationNames = new Set(["mutable:ghosts", "leftMargin", "rightMargin", ...edges.map(spaceSlot)]);
 const isOwnedRelationName = (name: string) => ownedRelationNames.has(name) || name.startsWith("superposition:") || name.startsWith("inline-reading:");
 
 function collectionState(value: unknown, present: boolean): WireCollectionState {

@@ -24,16 +24,22 @@ export class FocusService {
     this.renderers.add(render);
     return () => { this.renderers.delete(render); };
   }
+  private renderingRequests = 0;
+  get revealPending() { return this.renderingRequests > 0; }
   async ensureRendered(key: NodeKey, current: () => boolean = () => true): Promise<boolean> {
     if (!current()) return false;
     for (const render of this.renderers) {
       const result = render(key, current);
-      if (result) return result;
+      if (result) {
+        this.renderingRequests++;
+        try { return await result; } finally { this.renderingRequests--; }
+      }
     }
     return !!this.mounts.get(key);
   }
   readonly state: FocusState;
   permit?: (nodeKey: NodeKey) => boolean;
+  get pendingTarget() { return this.pending?.nodeKey; }
   cancelPending(): void { this.pending = undefined; }
   private readonly setState: (...args: any[]) => void;
   private pending?: { nodeKey: NodeKey; request: FocusRequest; token: number; rendering?: boolean };

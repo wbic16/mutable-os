@@ -1,3 +1,5 @@
+import { decodeResearch } from '../src/features/scrollspace/research/model.js';
+import { decodeSpace, isSpaceFilename } from "../src/features/scrollspace/manifest.js";
 import { assertJson, validateManagedContainer, desktopOf } from "../src/persistence/managed-desktop.js";
 import { createHash, randomUUID } from "node:crypto";
 import { promises as fs } from "./phext-fs.mjs";
@@ -162,6 +164,130 @@ export function createWorkspaceStoreRouter(options: {
     const message = error instanceof WorkspaceStoreError || error?.name === "ManagedWorkspaceError" ? error.message : status === 404 ? "The Workspace or Document could not be found." : "The Workspace store could not complete the request.";
     res.status(status).json({ Success: false, Error: message, Code: error instanceof WorkspaceStoreError ? error.code : status === 404 ? "not-found" : "workspace-store-error" });
   };
+
+  const spaceTarget = async (body: Record<string, unknown>) => {
+    const filename = body.filename;
+    if (typeof filename !== 'string' || !isSpaceFilename(filename) || filename.startsWith('.') || /[\\/\0]/.test(filename))
+      throw new WorkspaceStoreError(400, 'Choose a .scroll filename without path separators.');
+    const directory = await confinedDirectory(options.documentRoot, safeFolder(body.folder));
+    return path.join(directory, filename);
+  };
+  const validatedSpace = (value: unknown) => {
+    try { return decodeSpace(value); }
+    catch (error) { throw new WorkspaceStoreError(422, (error as Error).message); }
+  };
+  const maxSpaceBytes = 4 * 1024 * 1024;
+  const readSpace = async (target: string) => {
+    const stat = await fs.lstat(target);
+    if (!stat.isFile() || stat.size > maxSpaceBytes) throw new WorkspaceStoreError(422, 'Unsupported Space file.');
+    const bytes = await fs.readFile(target);
+    let value: unknown;
+    try { value = JSON.parse(bytes.toString('utf8')); } catch { throw new WorkspaceStoreError(422, 'Invalid Space JSON.'); }
+    return { manifest: validatedSpace(value), hash: createHash('sha256').update(bytes).digest('hex') };
+  };
+  // Separate files allow a Trail to be saved without publishing Waypoints or source edits.
+  async function readResearch(file: string) {
+    const stat = await fs.lstat(file);
+    if (!stat.isFile() || stat.size > maxSpaceBytes) throw new WorkspaceStoreError(422,'Unsupported research file.');
+    const value = decodeResearch(JSON.parse(await fs.readFile(file,'utf8')));
+    if (path.basename(file) !== value.id+'.'+value.kind) throw new WorkspaceStoreError(422,'Research identity differs from filename.');
+    return {value,hash:contentHash(value)};
+  }
+  router.post('/scrollspace/research-list', async (req,res)=>{
+    try {
+      const dir = await confinedDirectory(options.documentRoot,safeFolder(req.body.folder));
+      const rows = [], unreadable = [];
+      for (const e of await fs.readdir(dir,{withFileTypes:true})) {
+        if (!e.isFile() || !/\.(waypoint|trail)$/.test(e.name)) continue;
+        try { rows.push(await readResearch(path.join(dir,e.name))); }
+        catch { unreadable.push(e.name); }
+      }
+      res.json({Success:true,Data:{rows,unreadable}});
+    } catch(e) { respondError(res,e); }
+  });
+  router.post('/scrollspace/research-save', async (req,res)=>coordinate(async()=>{
+    let temp: string | undefined;
+    try {
+      if (options.readOnly) throw new WorkspaceStoreError(403,'Read-only vault.');
+      let value;
+      try { value=decodeResearch(req.body.value); } catch { throw new WorkspaceStoreError(422,'Invalid research resource.'); }
+      if (Buffer.byteLength(JSON.stringify(value))>maxSpaceBytes) throw new WorkspaceStoreError(422,'Research file exceeds 4 MiB.');
+      const dir=await confinedDirectory(options.documentRoot,safeFolder(req.body.folder));
+      const file=path.join(dir,value.id+'.'+value.kind), hash=contentHash(value);
+      let old;
+      try { old=await readResearch(file); } catch(e:any) { if(e.code!=='ENOENT') throw e; }
+      if(old?.hash!==hash) {
+        if ((old?.hash??null)!==req.body.expectedHash) throw new WorkspaceStoreError(409,'Research record changed on disk. Preserve your draft and reopen it.');
+        temp=await stagedJson(file,value);
+        if(old) {
+          if((await readResearch(file)).hash!==old.hash) throw new WorkspaceStoreError(409,'Research record changed during Save.');
+          await fs.rename(temp,file);temp=undefined;
+        } else await fs.link(temp,file);
+      }
+      res.json({Success:true,Data:{hash}});
+    } catch(e) {respondError(res,e);} finally {if(temp) await fs.unlink(temp).catch(()=>{});}
+  }));
+  router.post('/scrollspace/open', async (req,res) => {
+    try { res.json({Success:true,Data:await readSpace(await spaceTarget(req.body))}); }
+    catch (error) { respondError(res,error); }
+  });
+  router.post('/scrollspace/list', async (req,res) => {
+    try {
+      const folder = safeFolder(req.body.folder);
+      const start = await confinedDirectory(options.documentRoot, folder);
+      const spaces = [];
+      const pending = [{directory:start,folder}];
+      while (pending.length) {
+        const item = pending.pop()!;
+        for (const entry of await fs.readdir(item.directory,{withFileTypes:true})) {
+          if (entry.name.startsWith('.')) continue;
+          const target = path.join(item.directory,entry.name);
+          if (entry.isDirectory()) pending.push({directory:target,folder:path.posix.join(item.folder,entry.name)});
+          if (!entry.isFile() || !isSpaceFilename(entry.name)) continue;
+          const location = {folder:item.folder,filename:entry.name};
+          try {
+            const {manifest} = await readSpace(target);
+            const principal = manifest.surfaces.find(p => p.id === manifest.principalOccurrenceId);
+            spaces.push({location,spaceId:manifest.spaceId,title:manifest.title,sourceId:manifest.resources.find(r=>r.ref===principal?.ref)?.resourceId});
+          } catch (error) { spaces.push({location,error:(error as Error).message}); }
+        }
+      }
+      res.json({Success:true,Data:{spaces}});
+    } catch (error) { respondError(res,error); }
+  });
+  router.post('/scrollspace/save', async (req,res) => coordinate(async () => {
+    let temporary: string | undefined;
+    try {
+      if (options.readOnly) throw new WorkspaceStoreError(403,'This store is read-only.');
+      const target = await spaceTarget(req.body), manifest = validatedSpace(req.body.manifest);
+      let current: Awaited<ReturnType<typeof readSpace>> | undefined;
+      try { current = await readSpace(target); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+      const encoded = JSON.stringify(manifest);
+      if (Buffer.byteLength(encoded) > maxSpaceBytes) throw new WorkspaceStoreError(422, 'The Space exceeds the 4 MiB file limit.');
+      const hash = createHash('sha256').update(encoded).digest('hex');
+      // Idempotent retry covers loss of the acknowledgement after publication.
+      if (current?.hash !== hash) {
+        if ((current?.hash ?? null) !== req.body.expectedHash || current && current.manifest.spaceId !== manifest.spaceId)
+          throw new WorkspaceStoreError(409, 'Space changed on disk. Reopen it or choose a fresh filename.');
+        temporary = await stagedJson(target,manifest);
+        if (current) {
+          // Staging may yield to an out-of-process file editor.
+          if ((await readSpace(target)).hash !== current.hash)
+            throw new WorkspaceStoreError(409, 'Space changed while staging the save.');
+          await fs.rename(temporary,target); temporary=undefined;
+        } else {
+          try { await fs.link(temporary,target); }
+          catch (error) {
+            if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+              throw new WorkspaceStoreError(409, 'Another file already occupies this Space destination.');
+            throw error;
+          }
+        }
+      }
+      res.json({Success:true,Data:{hash}});
+    } catch (error) { respondError(res,error); }
+    finally { if (temporary) await fs.unlink(temporary).catch(()=>undefined); }
+  }));
 
   router.get("/listWorkspaces", async (_req, res) => {
     try {

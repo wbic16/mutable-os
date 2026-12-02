@@ -1,3 +1,4 @@
+import { ghostMetadata } from '../features/ghosts/model';
 import {contentLength,contentSlice} from "../block-tree/inline-sequence";
 import { createEffect, createRoot, untrack } from 'solid-js';
 import type { CanonicalRepository, RepositoryChange } from '../block-tree/repository';
@@ -110,6 +111,7 @@ export class CanonicalBacklinks implements BacklinksService {
       if (key !== source.placement && (p.kind === 'reference' || p.externalReference || p.resolvedReference || c.viewType === 'document-block')) { warn('Separate Document/reference body omitted.'); continue; }
       if (traversed.has(c.key)) continue;
       traversed.add(c.key);
+      if (ghostMetadata(c.payload)) continue;
       entry.members.add(c.key);
       if (this.opaque(c.viewType) || c.viewType.endsWith('-application-block')) { warn(`Unsupported hosted content (${c.viewType}) omitted.`); continue; }
       const blockId = String(c.payload.id ?? '');

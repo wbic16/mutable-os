@@ -8,6 +8,7 @@ import "./desktop-applications.css";
 // Presentation metadata only. Working applications still own their launch commands.
 export const desktopApplications = [
   { id: "flint", name: "Flint", command: "flint.open" },
+  { id: "scrollspace", name: "Scroll", command: "scrollspace.open" },
   { id: "folio", name: "Folio", command: "folio.open" },
   { id: "cavern", name: "Cavern" },
   { id: "workbench", name: "Workbench" },
@@ -125,8 +126,8 @@ export function DesktopApplicationIcons(props: { session: WorkspaceSession; acti
     } finally { launching = false; }
   };
   return <div ref={root} class="desktop-applications" role="group" aria-label="Desktop applications">
-    <For each={desktopApplications.filter(app => app.id !== "folio" || editor.features.folioSemanticReading)}>{application => <button type="button" class="desktop-application" data-desktop-application={application.id}
-      aria-label={application.name} aria-pressed={selected() === application.id} title={`Open ${application.name}`}
+    <For each={desktopApplications.filter(app => (app.id !== "folio" || editor.features.folioSemanticReading) && (app.id !== "scrollspace" || !!editor.commandRegistry.owner("scrollspace.open")))}>{application => <button type="button" class="desktop-application" data-desktop-application={application.id}
+      aria-label={application.name} aria-pressed={selected() === application.id} title={application.id === "scrollspace" ? "Scroll · A drafting table for living documents." : `Open ${application.name}`}
       onClick={event => { setSelected(application.id); if (event.detail === 0) void launch(application); }}
       onDblClick={event => { event.preventDefault(); void launch(application); }}>
       <img src={desktopIcon(application.id)} width="72" height="72" alt="" draggable={false} decoding="async" />

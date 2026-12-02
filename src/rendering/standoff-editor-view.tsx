@@ -1,3 +1,12 @@
+import { PaperDetailContext, visualLines, lineInk, layoutStyleChanges } from './block-render-geometry';
+import { readingRuns } from './reading-runs';
+import { inlineText, logicalInline } from '../block-tree/inline-sequence';
+import { waypointMenu } from '../features/scrollspace/research/waypoints';
+import { portalActions } from '../features/portals/context';
+import { GhostMarkers } from '../features/ghosts/view';
+import { ghostActions } from '../features/ghosts/presentation';
+import { tetherMenu } from '../features/scrollspace/tether-context';
+import { stickyActions } from '../features/scrollspace/note-context';
 import { noteActions } from '../features/liminal/presentation';
 import { flowCellAt, flowCellCount } from './character-address';
 import { NoteMarkers } from '../features/liminal/markers';
@@ -13,7 +22,7 @@ import {Dynamic,render} from 'solid-js/web';
 import {InlineAlternativeView} from './inline-alternative-view';
 import {InlineReadingLayout} from './inline-alternative-context';
 import {compactComposition} from "./compact-composition";
-import {observeFontLayout} from './font-layout';
+import {fontLayoutVersion, observeFontLayout} from './font-layout';
 import { CharacterSurfaceHost, type CharacterSurfaceRequest } from './character-surface-host';
 import { TaskControl, StandaloneTaskDisclosure } from './task-control';
 import { taskState } from '../runtime/tasks';
@@ -46,7 +55,7 @@ import { removeTextSuperposition, textSuperpositions, toggleSuperpositionReading
 
 function pointBoundary(root: HTMLElement, node: Node | null, offset: number): number {
   if (!node) return 0;
-  if (node instanceof HTMLElement && node.classList.contains('liminal-marker')) {
+  if (node instanceof HTMLElement && node.hasAttribute('data-inline-marker')) {
     let previous = node.previousElementSibling;
     while (previous && characterIndex(previous) === undefined) previous = previous.previousElementSibling;
     return previous ? characterIndex(previous)! + 1 : 0;
@@ -142,8 +151,10 @@ function rangeFragments(
   return fragments.reduce<VisualFragment[]>((merged, fragment) => {
     const previous = merged.at(-1);
     const sameLine = previous && Math.abs(previous.y - fragment.y) < 2 && Math.abs(previous.height - fragment.height) < 2;
-    if (sameLine && fragment.x <= previous.x + previous.width + 2) {
-      previous.width = Math.max(previous.x + previous.width, fragment.x + fragment.width) - previous.x;
+    if (sameLine && fragment.x <= previous.x + previous.width + 2 && fragment.x + fragment.width >= previous.x - 2) {
+      const right = Math.max(previous.x + previous.width, fragment.x + fragment.width);
+      previous.x = Math.min(previous.x, fragment.x);
+      previous.width = right - previous.x;
     } else {
       merged.push({ ...fragment });
     }
@@ -385,20 +396,51 @@ export function StandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
     const parent=projection.parentOf(props.nodeKey),data=parent?.payload.quill;
     return parent?.viewType===QUILL_TYPE && validQuill(data) && Array.isArray(parent.payload.blockProperties) && parent.payload.blockProperties.some(p=>data.sources.some(s=>s.role===sourceRole(p))&&p.value===projection.state.nodes[props.nodeKey]?.payload.id) ? parent.key : undefined;
   });
-  return <Show when={composition()} fallback={<NativeStandoffEditorView {...props}/>} keyed>{key=><Show when={!nativeMode()} fallback={<><button onClick={()=>setNativeMode(false)}>Return to SVG</button><NativeStandoffEditorView {...props}/></>}><QuillSurface nodeKey={props.nodeKey} compositionKey={key} onNative={()=>setNativeMode(true)}/></Show>}</Show>;
+  const detail = useContext(PaperDetailContext)?.detail;
+  const compactReading = () => {
+    if (!detail || detail() === 'live' || props.inline || composition()) return false;
+    if (editor.focus.state.focusedKey === props.nodeKey && editor.mounts.get(props.nodeKey)?.focusElement === document.activeElement) return false;
+    const n = projection.node(props.nodeKey);
+    if (!n || taskState(n) !== undefined || n.payload.mode || /rotate/.test(String(blockAppearance(n).style.transform ?? ''))) return false;
+    const c = editor.repository.state.contents[n.contentKey];
+    if (!c || Object.keys(n.ownedRelations).length || projection.noteSources?.hasAnchors(n.contentKey) || projection.ghostSources?.hasAnchors(n.contentKey)) return false;
+    const annotations = editor.repository.residentAnnotations(n.contentKey) ?? c.payload.standoffProperties;
+    if (Array.isArray(annotations) && annotations.some(p => !p.isDeleted && (/superposition|show-hide|character-surface/.test(p.type) || editor.visualEffects.type(p.type)?.renderers.some(r=>editor.visualEffects.renderer(r.name)?.target === 'character-surface')))) return false;
+    return c.compactInline ? c.compactInline.spans.every(a => a.kind === 'text')
+      : n.inlineContent.every(key => projection.node(key)?.viewType === 'text-cell');
+  };
+  return <Show when={compactReading()} fallback={<Show when={composition()} fallback={<NativeStandoffEditorView {...props}/>} keyed>{key=><Show when={!nativeMode()} fallback={<><button onClick={()=>setNativeMode(false)}>Return to SVG</button><NativeStandoffEditorView {...props}/></>}><QuillSurface nodeKey={props.nodeKey} compositionKey={key} onNative={()=>setNativeMode(true)}/></Show>}</Show>}>
+    <NativeStandoffEditorView {...props} reading={detail}/>
+  </Show>;
 }
-function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
+function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean; reading?:() => string}) {
+  const paperDetail = useContext(PaperDetailContext);
   const inlineParentLayout=useContext(InlineReadingLayout),viewOwner=getOwner();
-  const { editor, projection, coordinates, activity, passive } = useReactiveView();
+  const { editor, projection, coordinates, activity, passive:hostPassive } = useReactiveView();
+  const passive = hostPassive || !!props.reading;
   const node = () => projection.state.nodes[props.nodeKey];
-  const releaseCompact = untrack(()=>projection.acquireCompactInline(props.nodeKey));
-  onCleanup(releaseCompact);
+  if (!props.reading) onCleanup(untrack(()=>projection.acquireCompactInline(props.nodeKey)));
+  const readingText = props.reading && createMemo(() => {
+    const c = editor.repository.state.contents[node()!.contentKey];
+    void c.inlineRevision;
+    return inlineText(logicalInline(editor.repository.state,c));
+  });
+  const textLength = readingText ? createMemo(()=>Array.from(readingText()).length) : () => node()?.inlineContent.length ?? 0;
   const [draft,setDraft]=createSignal<ProvisionalCells>();
   const logical=(at:number)=>draft()?.fromPresentation(at)??at;
   const presented=(at:number)=>draft()?.toPresentation(at)??at;
   const annotationSource = createMemo(() => {
     const owner = node();
     return (owner && (editor.repository.residentAnnotations(owner.contentKey) ?? owner.payload.standoffProperties) || []) as StandoffAnnotation[];
+  });
+  const localWaypoints = createMemo(() => {
+    if (!editor.features.researchNavigation) return;
+    const ids = new Set((node()?.payload.metadata as {researchWaypoints?: string[]})?.researchWaypoints ?? []);
+    for (const p of annotationSource()) {
+      if (p.type !== 'portal/passage' || p.isDeleted) continue;
+      for (const id of (p.metadata as {researchWaypoints?: string[]})?.researchWaypoints ?? []) ids.add(id);
+    }
+    return ids.size ? [...ids].join(' ') : undefined;
   });
   const annotations = createMemo(
     () => annotationSource().map(property => editor.linkedAnnotations.resolve(property, node()?.contentKey) as StandoffAnnotation),
@@ -415,7 +457,7 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
   const rendering = createRangeRendering({registry:editor.visualEffects, events:editor.annotationEvents, nodeKey:props.nodeKey, eventsEnabled:!passive && editor.features.annotationRangeEvents, visible:source=>source.owner.kind==='annotation'||searchVisible,
     sources:()=>{
       if(!editor.features.standoffPropertyRendering)return [];
-      const count=node()?.inlineContent.length??0;
+      const count=textLength();
       const result:RangeEffectSource[]=annotations().flatMap((annotation,index)=>{
         const definition=editor.visualEffects.type(annotation.type);
         const point=annotation.isZeroWidth===true&&!annotation.isDeleted&&Number.isInteger(annotation.start)&&Number(annotation.start)>=0&&Number(annotation.start)<=count;
@@ -445,8 +487,8 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
   const logicalRanges=createMemo(()=>{
     const ranges:AnnotationRange[]=[...rendering.eventRanges()];
     if(editor.features.annotationRangeEvents)legacyAnnotations().forEach((annotation,index)=>{
-      if(!editor.effects.get(annotation.type)?.caretOpacity||!hasActiveRange(annotation)||annotation.start>=(node()?.inlineContent.length??0))return;
-      ranges.push({key:annotationKey(annotation,index),index,id:annotation.id,type:annotation.type!,start:annotation.start,end:Math.min(annotation.end,(node()?.inlineContent.length??0)-1)});
+      if(!editor.effects.get(annotation.type)?.caretOpacity||!hasActiveRange(annotation)||annotation.start>=(textLength()))return;
+      ranges.push({key:annotationKey(annotation,index),index,id:annotation.id,type:annotation.type!,start:annotation.start,end:Math.min(annotation.end,(textLength())-1)});
     });
     return ranges;
   },undefined,{equals:(a,b)=>JSON.stringify(a)===JSON.stringify(b)});
@@ -467,6 +509,12 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
   const cellStyles = createMemo(() => compileCellStyleRuns(annotations()), undefined, {
     equals: (previous, next) => JSON.stringify(previous) === JSON.stringify(next),
   });
+  const runs = readingText && createMemo(() => readingRuns(readingText(), cellStyles(), rendering.classes()));
+  const [ink, setInk] = createSignal('');
+  const [colouredInk, setColouredInk] = createSignal<{colour:string;path:string}[]>([]);
+  const [measureCells, setMeasureCells] = createSignal(false);
+  const [inkHeight, setInkHeight] = createSignal<number>();
+  const cellLayout = () => props.reading?.() === 'text' || measureCells();
   const appearance = createMemo(() => blockAppearance(node()));
   let root!: HTMLElement;
   let surface!: HTMLElement;
@@ -541,6 +589,9 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
     }
   };
 
+  // Seed the first handoff with the native layout, inside its existing frame.
+  // Later typing never resamples the full paragraph for a future thumbnail.
+  let seedNativeLayout = !!paperDetail && !props.reading && !props.inline;
   let inlineOverlayOffset = "";
   const measure = () => {
     frame = 0;
@@ -553,18 +604,54 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
     const surfaceRect = surface.getBoundingClientRect();
     const scroll = {scrollLeft:surface.scrollLeft, scrollTop:surface.scrollTop};
     const fragmentCache = new Map<string, VisualFragment[]>();
+    const collect = runs && props.reading?.() === 'proxy' || (seedNativeLayout && paperDetail?.active?.() !== false);
+    const flowBox = runs || collect ? flow.getBoundingClientRect() : undefined;
+    let cachedLayout: ReturnType<typeof editor.measurements.blockGeometry.get> | undefined;
     const fragmentsFor = (start: number, end: number) => {
       const key = `${start}:${end}`;
-      let fragments = fragmentCache.get(key);
+      let fragments = fragmentCache.get(key) ?? cachedLayout?.ranges[key];
       if (!fragments) {
         const d=draft();
-        fragmentCache.set(key, fragments = rangeFragments(flow, surfaceRect, scroll,
-          d?d.toPresentation(d.canonicalToDraft(start)):start,
-          d?d.toPresentation(d.canonicalToDraft(end+1,true))-1:end, scale));
+        if (runs && flowBox) {
+          const boxes = editor.measurements.retainedRangeRects(props.nodeKey,start,end+1,
+            editor.repository.state.contents[node()!.contentKey].inlineRevision,flowBox,scale);
+          fragments = boxes.map(r=>localFragment(r,surfaceRect,scroll,scale));
+        } else {
+          fragments = rangeFragments(flow, surfaceRect, scroll,
+            d?d.toPresentation(d.canonicalToDraft(start)):start,
+            d?d.toPresentation(d.canonicalToDraft(end+1,true))-1:end, scale);
+        }
+        fragmentCache.set(key,fragments);
       }
       return fragments;
     };
-    standoffSvgStyles(legacyAnnotations(), node()?.inlineContent.length ?? 0, type => editor.effects.get(type), occupied).forEach(({ annotation, svg, offset, index }) => {
+    if (collect && flowBox) {
+      seedNativeLayout = false;
+      const owner = node()!;
+      const content = editor.repository.readState().contents[owner.contentKey];
+      const style = getComputedStyle(flow);
+      paperDetail?.sample?.(owner.contentKey,parseFloat(style.fontSize),annotations().length);
+      const metrics = layoutStyleChanges(cellStyles());
+      const width = Math.round(flowBox.width / scale * 64) / 64;
+      const stamp = JSON.stringify([readingText ? readingText() : inlineText(logicalInline(editor.repository.readState(),content)),
+        surface.clientWidth, width, flow.offsetLeft, flow.offsetTop, style.fontFamily,style.fontSize,style.fontWeight,
+        style.fontStyle,style.fontStretch,style.lineHeight,style.letterSpacing,style.wordSpacing,style.fontKerning,
+        style.textAlign,style.textIndent,style.direction,style.whiteSpace,style.fontFeatureSettings,style.fontVariationSettings,
+        style.wordBreak,style.hyphens,style.tabSize,style.textTransform,style.writingMode,metrics,
+        rendering.layoutClasses(),fontLayoutVersion(flow),editor.measurements.blockGeometry.fontGeneration(flow.ownerDocument)]);
+      const geometry = editor.measurements.blockGeometry;
+      const cacheKey = owner.contentKey + '/' + width;
+      if (runs && !cellLayout() && !geometry.valid(cacheKey, stamp)) {
+        // Cold width/content/font. Lay out this paragraph with the native Cell
+        // boundaries in its actual formatting context before sampling next frame.
+        setMeasureCells(true);
+        editor.measurements.invalidateRanges(props.nodeKey);
+        scheduleMeasure(false);
+        return;
+      }
+      cachedLayout = geometry.get(cacheKey, stamp, flowBox.height/scale,()=> textLength() ? fragmentsFor(0,textLength()-1) : []);
+    }
+    standoffSvgStyles(legacyAnnotations(), textLength(), type => editor.effects.get(type), occupied).forEach(({ annotation, svg, offset, index }) => {
       const key = annotationKey(annotation,index);
       const fragments = fragmentsFor(annotation.start, annotation.end);
       let shapes: DecorationShape[] = [];
@@ -585,7 +672,7 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
     const noises: NoiseRegion[] = [];
     annotations().forEach((annotation, annotationIndex) => {
       const schema = standoffStyleSchema(annotation.type);
-      if ((!schema?.regionEffect && !schema?.noiseEffect) || !hasActiveRange(annotation) || annotation.start >= (node()?.inlineContent.length ?? 0)) return;
+      if ((!schema?.regionEffect && !schema?.noiseEffect) || !hasActiveRange(annotation) || annotation.start >= (textLength())) return;
       const key = annotationKey(annotation,annotationIndex);
       fragmentsFor(annotation.start, annotation.end).forEach((fragment, fragmentIndex) => {
         const region = schema.regionEffect ? regionAppearance(annotation) : undefined;
@@ -613,7 +700,7 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
     const selectionSet = editor.selections.sets[props.nodeKey];
     const selected: DecorationShape[] = [];
     selectedShowHideRanges().forEach(({ annotation, id }) => {
-      if (annotation.type !== "style/show-hide" || !hasActiveRange(annotation) || annotation.start >= (node()?.inlineContent.length ?? 0)) return;
+      if (annotation.type !== "style/show-hide" || !hasActiveRange(annotation) || annotation.start >= (textLength())) return;
       const key = `${props.nodeKey}:show-hide:${id}`;
       const fragments = fragmentsFor(annotation.start, annotation.end);
       selected.push(...[
@@ -652,6 +739,34 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
       if (position) controls.push({ owner: decoration.owner,id: decoration.id,label: decoration.excludeLabel,title: decoration.excludeTitle,...position,active: decoration.active,fragments });
     }
     rendering.measure(fragmentsFor,(start,end,height)=>allocateUnderlineLane(occupied,start,end,height));
+    if (runs && cachedLayout) {
+      const marks: {colour:string;path:string}[] = [];
+      const styled = runs().runs;
+      const baseColour = getComputedStyle(flow).color;
+      for (const [i,run] of styled.entries()) {
+        if (!run.style.color && !run.classes) continue;
+        const span = flow.children[cellLayout() ? run.start : i];
+        if (!span) continue;
+        const colour = getComputedStyle(span).color;
+        if (colour === baseColour) continue;
+        const fragments = fragmentsFor(run.start,(styled[i+1]?.start ?? textLength())-1);
+        marks.push({colour,path:lineInk(visualLines(fragments,true))});
+      }
+      setColouredInk(marks);
+    }
+    if (cachedLayout) {
+      // Copy only durable semantic ranges. Hover/caret/search geometry remains session-local.
+      for (const a of annotations()) {
+        if (a.isDeleted || a.start === undefined || a.end === undefined) continue;
+        const key = a.start + ':' + a.end, measured = fragmentCache.get(key);
+        if (measured) cachedLayout.ranges[key] = measured;
+      }
+    }
+    if (runs) {
+      setInk(cachedLayout?.path ?? '');
+      setInkHeight(cachedLayout?.height);
+      setMeasureCells(false);
+    }
     // An inline containing block anchors absolutely positioned overlays at its
     // first fragment; shared range geometry uses the union's bounding origin.
     if (inlineOrigin) {
@@ -693,7 +808,7 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
   createEffect(()=>{draft()?.revision();untrack(scheduleMeasure);});
   const onCandidateScroll = () => { if (searchVisible && (editor.decorations.nodes[props.nodeKey] ?? []).some(d => d.excludable)) scheduleMeasure(); };
 
-  onMount(() => {
+  const mountNative = () => {
     if(editor.features.inlineCharacterSurfaces) createEffect(()=>{
       const sources=rendering.surfaces();
       const owner=node();
@@ -728,7 +843,7 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
         const pivot=sessionFor(editor);
         if(passive)return [];
         const selection = captureSelection() ?? editor.mounts.inlineSelection(props.nodeKey);
-        const actions = noteActions(editor, props.nodeKey, selection);
+        const actions = [...waypointMenu(editor,props.nodeKey,selection), ...tetherMenu(editor,props.nodeKey,selection), ...stickyActions(editor,props.nodeKey,selection), ...ghostActions(editor,props.nodeKey,selection), ...noteActions(editor, props.nodeKey, selection), ...portalActions(editor,props.nodeKey,selection)];
         if (!pivot) return actions;
         const hit=origin&&characterIndex(origin.target.closest(characterSelector));
         const caret=hit!==undefined?logical(hit):captureSelection()?.head??editor.mounts.inlineSelection(props.nodeKey)?.head;
@@ -817,7 +932,7 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
         if (provisional) return provisional.text();
         let child = flow.firstElementChild;
         return (node()?.inlineContent ?? []).map((key, index) => {
-          while (child?.classList.contains('liminal-marker')) child = child.nextElementSibling;
+          while (child?.hasAttribute('data-inline-marker')) child = child.nextElementSibling;
           const cell = child;
           child = child?.nextElementSibling ?? null;
           if (projection.state.nodes[key]?.viewType === 'inline-alternative-cell') return '\uFFFC';
@@ -830,13 +945,33 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
       caretSurface = editor.caretModes.mount(props.nodeKey, flow, root.closest('[data-block-type="document-block"], [data-block-type="main-list-block"], [data-block-type="membrane-block"]') ?? root.parentElement ?? root, () => coordinates?.scale() ?? 1);
       caretSurface.visible((!activity || activity().visible) && typeof IntersectionObserver === "undefined");
     }
+  };
+  onMount(() => {
+    if (runs) {
+      disposeMount = editor.mounts.register(props.nodeKey, {
+        root, focusElement:flow, inputPolicy:'container', compactRangeGeometry:true, focus:()=>{},
+        inlineBoundary:index=>runs().boundary(flow,index,cellLayout()),
+      });
+    } else mountNative();
+    if (runs) {
+      const fonts = () => {editor.measurements.invalidateRanges(props.nodeKey);scheduleMeasure();};
+      document.fonts?.addEventListener('loadingdone',fonts);
+      onCleanup(()=>document.fonts?.removeEventListener('loadingdone',fonts));
+    }
     onCleanup(observeFontLayout(surface,()=>{editor.measurements.invalidateRanges(props.nodeKey);scheduleMeasure();}));
     if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(() => scheduleMeasure());
       observer.observe(surface);
     }
     if (typeof IntersectionObserver !== "undefined") {
-      visibilityObserver = new IntersectionObserver(entries => { const visible = entries[0]?.isIntersecting ?? false; caretSurface?.visible(visible && (!activity || activity().visible)); if (visible !== searchVisible) { searchVisible = visible; scheduleMeasure(); } });
+      visibilityObserver = new IntersectionObserver(entries => {
+        const visible = entries[0]?.isIntersecting ?? false;
+        caretSurface?.visible(visible && (!activity || activity().visible));
+        if (visible !== searchVisible) {
+          searchVisible = visible;
+          if (!coordinates?.scaledScrollport?.() || editor.decorations.nodes[props.nodeKey]?.length) scheduleMeasure();
+        }
+      });
       visibilityObserver.observe(surface);
     }
     scheduleMeasure();
@@ -850,11 +985,19 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
   });
 
   createEffect(() => {
-    coordinates?.scale();
+    // In a uniformly scaled scrollport the flow and its SVG share one transform.
+    // Local fragments survive camera zoom. Exclusion controls clip in client space.
+    if (!coordinates?.scaledScrollport?.() || editor.decorations.nodes[props.nodeKey]?.some(d => d.excludable)) coordinates?.scale();
+    if (runs) {
+      props.reading?.();
+      runs();
+      appearance();
+      editor.measurements.invalidateRanges(props.nodeKey);
+    }
     editor.effects.track();
     rendering.layout();
     rendering.layoutClasses();
-    node()?.inlineContent.length;
+    textLength();
     concealedRanges();
     selectedShowHideRanges();
     const owner = node();
@@ -886,6 +1029,7 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
     caretSurface?.dispose();
     editor.measurements.releaseCaret(props.nodeKey);
     disposeMount?.();
+    if (runs) editor.measurements.invalidateRanges(props.nodeKey);
     editor.annotationEvents.remove(props.nodeKey);
     observer?.disconnect();
     visibilityObserver?.disconnect();
@@ -900,10 +1044,33 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
   // restoration, without a reactive owner for each character.
   const CharacterFlow = () => {
     let element!: HTMLElement;
+    if (runs) {
+      const el = <div ref={el=>{flow=el;}} class="reactive-standoff-flow" data-reading-flow=""
+        style={{height:!cellLayout() && inkHeight() !== undefined ? inkHeight()+'px' : undefined}}
+        data-empty-line={/^[\r\n]*$/.test(readingText!())} data-local-waypoint={localWaypoints()}
+        data-geometric-ink={!!ink() && !cellLayout()} aria-readonly="true"/> as HTMLDivElement;
+      createRenderEffect(()=>{
+        const fragment = document.createDocumentFragment();
+        const exact = cellLayout();
+        for (const run of runs().runs) {
+          const template = document.createElement('span');
+          template.className = run.classes;
+          for (const [key,value] of Object.entries(run.style)) template.style.setProperty(key,String(value));
+          for (const text of exact ? run.text : [run.text]) {
+            const span = template.cloneNode(false) as HTMLElement;
+            span.textContent = text;
+            fragment.append(span);
+          }
+        }
+        el.replaceChildren(fragment);
+      });
+      return el;
+    }
     const output = (
         <Dynamic component={props.inline?'span':'div'}
           ref={(el: HTMLElement) => { flow = el; element = el; }}
           class="reactive-standoff-flow"
+          data-local-waypoint={localWaypoints()}
           contentEditable={!passive && editor.canEditText(props.nodeKey) && !editor.crossText.segments[props.nodeKey]}
           tabIndex={0}
           aria-readonly={passive || !editor.canEditText(props.nodeKey) || !!editor.crossText.segments[props.nodeKey]}
@@ -1089,22 +1256,26 @@ function NativeStandoffEditorView(props: BlockViewProps & {inline?:boolean}) {
         const link=annotations().find(p=>p.type==='reference/url'&&!p.isDeleted&&p.start!==undefined&&p.end!==undefined&&p.start<=index&&p.end>=index);
         if(link){try{const url=new URL(String(link.value));if(['http:','https:','mailto:'].includes(url.protocol)){event.preventDefault();window.open(url.href,'_blank','noopener,noreferrer');}}catch{/* Invalid links remain inert. */}}
       }} onPointerMove={hoverCandidate} onPointerLeave={() => setHovered(undefined)}>
-        <DecorationLayer class="reactive-annotation-layer reactive-annotation-layer--foreground" shapes={highlighterShapes().filter(shape=>!shape.annotationKey||legacySvgKeys().has(shape.annotationKey))} blendMode="color-dodge" />
-        <DecorationLayer class="reactive-selection-layer" shapes={selectionShapes()} />
-        <DecorationLayer class="reactive-selection-layer reactive-search-layer" shapes={searchShapes()} />
+        <Show when={!runs || highlighterShapes().length}><DecorationLayer class="reactive-annotation-layer reactive-annotation-layer--foreground" shapes={highlighterShapes().filter(shape=>!shape.annotationKey||legacySvgKeys().has(shape.annotationKey))} blendMode="color-dodge" /></Show>
+        <Show when={!runs || selectionShapes().length}><DecorationLayer class="reactive-selection-layer" shapes={selectionShapes()} /></Show>
+        <Show when={!runs || searchShapes().length}><DecorationLayer class="reactive-selection-layer reactive-search-layer" shapes={searchShapes()} /></Show>
         <For each={exclusions()}>{control => <button type="button" class="candidate-exclusion" data-candidate-exclusion data-native-context-menu aria-label={control.label ?? "Exclude this match"} title={control.title ?? "Exclude this match"} classList={{ "candidate-exclusion--visible": control.active || hovered() === `${control.owner}:${control.id}` }} style={{ left: `${control.x}px`,top: `${control.y}px` }}
           onPointerDown={event => { event.preventDefault(); event.stopPropagation(); }}
           onClick={event => { event.preventDefault(); event.stopPropagation(); editor.decorations.exclude(control.owner,control.id, document.activeElement === event.currentTarget); }}
           onKeyDown={event => { event.stopPropagation(); if (event.key === "Enter" || event.key === " ") { event.preventDefault(); editor.decorations.exclude(control.owner,control.id, document.activeElement === event.currentTarget); } }}
         >×</button>}</For>
-        <RangeEffectLayer class="reactive-selection-layer reactive-search-layer" bindings={rendering.overlays().filter(binding=>binding.source().owner.kind==='session')} />
+        <Show when={!runs || rendering.overlays().some(b=>b.source().owner.kind==='session')}><RangeEffectLayer class="reactive-selection-layer reactive-search-layer" bindings={rendering.overlays().filter(binding=>binding.source().owner.kind==='session')} /></Show>
         <CharacterFlow />
+        <Show when={ink()}>{path=><svg class="reactive-selection-layer block-geometric-ink" aria-hidden="true"><path d={path()}/><For each={colouredInk()}>{mark=><path fill={mark.colour} d={mark.path}/>}</For></svg>}</Show>
         <SuperpositionLayer owner={node} anchors={superpositionAnchors()} />
-        <RangeEffectLayer class="reactive-annotation-layer reactive-annotation-layer--foreground" bindings={rendering.overlays().filter(binding=>binding.source().owner.kind==='annotation')} />
+        <Show when={!runs || rendering.overlays().some(b=>b.source().owner.kind==='annotation')}><RangeEffectLayer class="reactive-annotation-layer reactive-annotation-layer--foreground" bindings={rendering.overlays().filter(binding=>binding.source().owner.kind==='annotation')} /></Show>
         <RegionEffectLayer regions={regionEffects().filter(region=>activeVisualKeys().has(region.annotationKey))} />
         <NoiseLayer regions={noiseRegions().filter(region=>activeVisualKeys().has(region.annotationKey))} />
-        <DecorationLayer class="reactive-annotation-layer reactive-annotation-layer--foreground" shapes={foregroundShapes().filter(shape=>!shape.annotationKey||legacySvgKeys().has(shape.annotationKey))} active={key => editor.annotationEvents.isActive(props.nodeKey,key)} />
+        <Show when={!runs || foregroundShapes().length}><DecorationLayer class="reactive-annotation-layer reactive-annotation-layer--foreground" shapes={foregroundShapes().filter(shape=>!shape.annotationKey||legacySvgKeys().has(shape.annotationKey))} active={key => editor.annotationEvents.isActive(props.nodeKey,key)} /></Show>
       </Dynamic>
+      <Show when={!passive && projection.ghostSources?.hasAnchors(node()?.contentKey ?? '')}>
+        <GhostMarkers flow={flow} source={node()!} annotations={annotationSource()} presented={presented}/>
+      </Show>
       <Show when={editor.features.liminalSpaces && !passive && projection.noteSources?.hasAnchors(node()?.contentKey ?? '')}>
         <NoteMarkers flow={flow} presented={presented} invalidate={() => {
           editor.measurements.invalidateRanges(props.nodeKey);

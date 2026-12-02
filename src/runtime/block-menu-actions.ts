@@ -1,3 +1,4 @@
+import { ghostMetadata } from '../features/ghosts/model';
 import { canCreateFirstPage, createFirstPage } from './document-pages';
 import {prepareImage} from '../block-tree/media-authoring';
 import {canvasPreviewDto} from '../block-tree/note-authoring';
@@ -88,6 +89,15 @@ export function blockMenuItems(editor: ReactiveEditor, key: NodeKey,capturedActi
     ? command("history.open", "History…")
     : unavailable("History…", "Block history is disabled by configuration.");
   const history = [command("history.undo", "Undo"), command("history.redo", "Redo")];
+  const copyAs = (): BlockMenuItem => ({ label: 'Copy as', children: [
+    { label: 'HTML', run: () => { void editor.interchange.copyAs(key, 'html'); } },
+    { label: 'Markdown', run: () => { void editor.interchange.copyAs(key, 'markdown'); } },
+  ] });
+  if (ghostMetadata(node.payload)) return [
+    ...(capturedActions ?? editor.mounts.get(key)?.contextActions?.() ?? []),
+    ...(editor.features.documentInterchange ? [copyAs()] : []),
+    ...(editor.features.blockHistory ? [historyEntry] : []), ...history,
+  ];
   const files = [command("document.open", "Open…"), command("document.save", "Save"), command("document.saveAs", "Save as…")];
 
   if (isBackgroundType(node.viewType)) {
@@ -127,7 +137,7 @@ export function blockMenuItems(editor: ReactiveEditor, key: NodeKey,capturedActi
   if (node.viewType === 'standoff-editor-block' && editor.features.documentInterchange) {
     items.push({label:'Insert file…',run:()=>editor.interchange.pickInsert(key)},
       {label:'Convert to Mutable Ink',children:[{label:'From Markdown',run:()=>{void editor.interchange.convert(key,'markdown');}},{label:'From HTML',run:()=>{void editor.interchange.convert(key,'html');}}]},
-      {label:'Copy as',children:[{label:'HTML',run:()=>{void editor.interchange.copyAs(key,'html');}},{label:'Markdown',run:()=>{void editor.interchange.copyAs(key,'markdown');}}]});
+      copyAs());
   }
   const doc = ancestor("document-block", "left-margin-block", "right-margin-block");
   if(doc&&editor.features.documentInterchange)items.push(input('Inspect / Import linked resource…',value=>{void editor.interchange.inspectLinkedResource(key,value);}));

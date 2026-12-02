@@ -1,0 +1,184 @@
+{
+  "headedChrome": true,
+  "runs": [
+    {
+      "newSpaceFromNativeVault": true,
+      "lastDirtySourceRetained": true,
+      "independent": true,
+      "sourceId": "a7a41cd3-1528-4d86-9d74-5588a1ca7fa8",
+      "canonicalAndSpatialHistory": true,
+      "separateWrites": true,
+      "reopened": true,
+      "timings": [
+        {
+          "edits": 1,
+          "editorMounts": 8,
+          "content": 37.30000001192093,
+          "caret": 37.30000001192093,
+          "position": 40.39999997615814,
+          "input": 54.69999998807907
+        },
+        {
+          "edits": 40,
+          "editorMounts": 8,
+          "content": 40.10000002384186,
+          "caret": 40.19999998807907,
+          "position": 43.30000001192093,
+          "input": 55
+        },
+        {
+          "edits": 4000,
+          "editorMounts": 8,
+          "content": 37,
+          "caret": 37,
+          "position": 40.19999998807907,
+          "input": 53.89999997615814
+        }
+      ],
+      "safeguards": {
+        "composition": true,
+        "pendingReveal": true,
+        "structure": true,
+        "annotation": true,
+        "deletedBookmark": true,
+        "rapidSwitch": true
+      },
+      "contextTransfers": true
+    },
+    {
+      "newSpaceFromNativeVault": true,
+      "lastDirtySourceRetained": true,
+      "independent": true,
+      "sourceId": "a7a41cd3-1528-4d86-9d74-5588a1ca7fa8",
+      "canonicalAndSpatialHistory": true,
+      "separateWrites": true,
+      "reopened": true,
+      "timings": [
+        {
+          "edits": 4000,
+          "editorMounts": 8,
+          "content": 40.59999996423721,
+          "caret": 40.59999996423721,
+          "position": 43.69999998807907,
+          "input": 72.39999997615814
+        },
+        {
+          "edits": 40,
+          "editorMounts": 8,
+          "content": 33.60000002384186,
+          "caret": 33.60000002384186,
+          "position": 36.60000002384186,
+          "input": 48
+        },
+        {
+          "edits": 1,
+          "editorMounts": 8,
+          "content": 33.40000003576279,
+          "caret": 33.40000003576279,
+          "position": 36.30000001192093,
+          "input": 44.19999998807907
+        }
+      ],
+      "safeguards": {
+        "composition": true,
+        "pendingReveal": true,
+        "structure": true,
+        "annotation": true,
+        "deletedBookmark": true,
+        "rapidSwitch": true
+      },
+      "contextTransfers": true
+    },
+    {
+      "newSpaceFromNativeVault": true,
+      "lastDirtySourceRetained": true,
+      "independent": true,
+      "sourceId": "a7a41cd3-1528-4d86-9d74-5588a1ca7fa8",
+      "canonicalAndSpatialHistory": true,
+      "separateWrites": true,
+      "reopened": true,
+      "timings": [
+        {
+          "edits": 1,
+          "editorMounts": 8,
+          "content": 38.09999996423721,
+          "caret": 38.09999996423721,
+          "position": 41.19999998807907,
+          "input": 54.80000001192093
+        },
+        {
+          "edits": 40,
+          "editorMounts": 8,
+          "content": 43.19999998807907,
+          "caret": 43.19999998807907,
+          "position": 46.69999998807907,
+          "input": 58.5
+        },
+        {
+          "edits": 4000,
+          "editorMounts": 8,
+          "content": 53,
+          "caret": 53,
+          "position": 56.89999997615814,
+          "input": 82.30000001192093
+        }
+      ],
+      "safeguards": {
+        "composition": true,
+        "pendingReveal": true,
+        "structure": true,
+        "annotation": true,
+        "deletedBookmark": true,
+        "rapidSwitch": true
+      },
+      "contextTransfers": true,
+      "flintCloseWhileSpaceDirty": true
+    },
+    {
+      "emptyDesktopBeforeOpen": true,
+      "newSpaceFromNativeVault": true,
+      "lastDirtySourceRetained": true,
+      "independent": true,
+      "sourceId": "a7a41cd3-1528-4d86-9d74-5588a1ca7fa8",
+      "canonicalAndSpatialHistory": true,
+      "separateWrites": true,
+      "reopened": true,
+      "timings": [
+        {
+          "edits": 1,
+          "editorMounts": 8,
+          "content": 38.60000002384186,
+          "caret": 38.60000002384186,
+          "position": 41.700000047683716,
+          "input": 57.200000047683716
+        },
+        {
+          "edits": 40,
+          "editorMounts": 8,
+          "content": 35.5,
+          "caret": 35.5,
+          "position": 38.5,
+          "input": 47.30000001192093
+        },
+        {
+          "edits": 4000,
+          "editorMounts": 8,
+          "content": 48.700000047683716,
+          "caret": 48.700000047683716,
+          "position": 53.10000002384186,
+          "input": 68.60000002384186
+        }
+      ],
+      "safeguards": {
+        "composition": true,
+        "pendingReveal": true,
+        "structure": true,
+        "annotation": true,
+        "deletedBookmark": true,
+        "rapidSwitch": true
+      },
+      "contextTransfers": true,
+      "flintCloseWhileSpaceDirty": true
+    }
+  ]
+}

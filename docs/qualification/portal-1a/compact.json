@@ -1,0 +1,39 @@
+{
+  "creationRevisionDelta": 1,
+  "creation": {
+    "dispatchMs": 30,
+    "frameMs": 41.80000001192093
+  },
+  "ordinaryPaste": {
+    "literal": true,
+    "panels": 1,
+    "restored": true
+  },
+  "stalePasteCancelled": true,
+  "renamedTitleAndCluster": true,
+  "title": "BUONARROTO, — I send this as cover to",
+  "clipboard": {
+    "kind": "mutable/portal-reference",
+    "schemaVersion": 1,
+    "target": {
+      "documentId": "support",
+      "blockId": "citation",
+      "placementId": "c56444db-3458-4e82-a75d-d1801851c3bc",
+      "locationHint": {
+        "folder": "benchmark",
+        "filename": "sources.ink"
+      }
+    }
+  },
+  "undoRedo": true,
+  "separateSourceSave": "sources.ink",
+  "finalDirty": {
+    "protected": true,
+    "dirty": true,
+    "released": true
+  },
+  "imeCommit": true,
+  "coldRenamedSource": "renamed.ink",
+  "coldOrdinaryTabs": 1,
+  "missingPlaceholder": true
+}

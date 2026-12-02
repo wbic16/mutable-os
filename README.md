@@ -165,6 +165,12 @@ For production, run `npm run build` followed by `npm start`, then open
 alone when a Node server is already running. Restart `npm run dev` after changing
 server TypeScript; frontend changes reload automatically.
 
+## Scrollspace and Flint Portals
+
+Launch **Scrollspace** from the Desktop to open a saved `.scroll` file or choose a native source Document. Inside Flint or Scrollspace, **Open in** keeps both presentations available. **Switch to** transfers the working context and preserves unsaved content and arrangements. Drag **Move scroll**, or focus the handle and use the arrow keys. **Save Space** writes the arrangement. **Save Source Document** writes the Document.
+
+In ordinary Flint, open a paragraph’s block menu and choose **Create Portal from Block**. To reference a different document, use **Copy as Portal** there and **Paste Portal** in the destination. The supporting tab can close while its Portal stays editable. A cluster is saved with its owning Document. Text edited through a Portal is saved to the source. [Scrollspace implementation and qualification](SCROLLSPACE_PHASE_2A_IMPLEMENTATION_REPORT.md) · [Portal Phase 1](PORTAL_PHASE_1_IMPLEMENTATION_REPORT.md) · [Contextual creation](PORTAL_PHASE_1A_IMPLEMENTATION_REPORT.md) · [Occurrence performance](SHARED_OCCURRENCE_PERFORMANCE_QUALIFICATION_REPORT.md) · [Application lifecycle](MUTABLE_APPLICATION_INDEPENDENCE_AND_LIFECYCLE_REPORT.md) · [Surface culling](SCROLLSPACE_PHASE_2B_CULLING_QUALIFICATION_REPORT.md)
+
 ## Using Liminal Spaces in Flint
 
 On the active Page, place the caret or select a passage. Click **F+** for a footnote, **H+** for a headnote, **L+** for a left note or **R+** for a right note. Type in the regular TextBlock that opens in the chosen space. In older Documents without Pages, the first note button places the existing content on **Page 1** and adds the note. One Undo restores the original layout.

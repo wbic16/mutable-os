@@ -1,0 +1,26 @@
+{
+  "liveCorrection": "1507",
+  "duplicateQuote": true,
+  "precedingInsertion": true,
+  "portableVersion": 2,
+  "readOnly": true,
+  "section": true,
+  "passageSourceSelection": [
+    27,
+    31
+  ],
+  "sectionSourceSelection": true,
+  "intactAnchorAfterSplit": true,
+  "sectionBoundaryDeletion": true,
+  "reversedSiblings": true,
+  "splitRecovery": true,
+  "passiveCommandGuard": true,
+  "coldRenamed": true,
+  "definitionRemovalUndo": true,
+  "sourcePermissionsAndGraphemes": {
+    "denied": true,
+    "existing": true,
+    "partial": true,
+    "emoji": "👩‍🔬"
+  }
+}

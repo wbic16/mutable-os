@@ -146,7 +146,7 @@ export class InputGateway {
 
   private scopes(event: Event) {
     if(passiveElement(event.target))return [];
-    if (event.target instanceof Element && event.target.closest('[data-block-selection-handle], [data-block-selection-inspector], [data-candidate-exclusion], .liminal-marker, [data-table-controls]')) return [];
+    if (event.target instanceof Element && event.target.closest('[data-block-selection-handle], [data-block-selection-inspector], [data-candidate-exclusion], [data-inline-marker], .ghost-popover, [data-table-controls]')) return [];
     const resolved = this.mounts.resolveEvent(event);
     if (!resolved || resolved.handle.composing || resolved.handle.inputPolicy === "opaque-widget" || (event.target instanceof Element && event.target.closest('[data-bindings-window], [role="dialog"]'))) return [];
     return resolved.handle.inputPolicy === "standoff" ? ["editor/standoff", "editor"] : ["editor"];
@@ -252,37 +252,36 @@ export class InputGateway {
         start = adjacent(start,-1);
       } else if (start === end && start === 0) {
         const previous = this.adjacentSibling(resolved.nodeKey, -1);
-        if (previous) {
-          if (event.cancelable) event.preventDefault();
-          event.stopPropagation();
-          const reason = isNote(node.payload) ? noteMergeMessage : modeJoinError(previous.payload, node.payload);
-          if (reason) { this.notice(reason); return; }
-          if (node.inlineContent.length === 0) {
-            this.focus.clearRemoved(resolved.nodeKey);
-            this.commands.remove(resolved.nodeKey);
-            queueMicrotask(() => this.focus.request(previous.key, { reason: "remove-empty", caret: "end" }));
-            return;
-          }
-          if (previous.viewType !== "standoff-editor-block") {
-            queueMicrotask(() => this.focus.request(previous.key, { reason: "backspace-boundary", caret: "end" }));
-            return;
-          }
-          if (previous.inlineContent.length === 0 && !isNote(previous.payload)) {
-            this.commands.remove(previous.key);
-            queueMicrotask(() => {
-              this.focus.request(resolved.nodeKey, { reason: "remove-empty-previous" });
-              resolved.handle.restoreInlineSelection?.({ anchor: 0, head: 0 });
-            });
-            return;
-          }
-          const joinIndex = previous.inlineContent.length;
-          this.commands.joinStandoff(previous.key, resolved.nodeKey);
+        if (event.cancelable) event.preventDefault();
+        event.stopPropagation();
+        if (!previous) return;
+        const reason = isNote(node.payload) ? noteMergeMessage : modeJoinError(previous.payload, node.payload);
+        if (reason) { this.notice(reason); return; }
+        if (node.inlineContent.length === 0) {
+          this.focus.clearRemoved(resolved.nodeKey);
+          this.commands.remove(resolved.nodeKey);
+          queueMicrotask(() => this.focus.request(previous.key, { reason: "remove-empty", caret: "end" }));
+          return;
+        }
+        if (previous.viewType !== "standoff-editor-block") {
+          queueMicrotask(() => this.focus.request(previous.key, { reason: "backspace-boundary", caret: "end" }));
+          return;
+        }
+        if (previous.inlineContent.length === 0 && !isNote(previous.payload)) {
+          this.commands.remove(previous.key);
           queueMicrotask(() => {
-            this.focus.request(previous.key, { reason: "join" });
-            this.mounts.get(previous.key)?.restoreInlineSelection?.({ anchor: joinIndex, head: joinIndex });
+            this.focus.request(resolved.nodeKey, { reason: "remove-empty-previous" });
+            resolved.handle.restoreInlineSelection?.({ anchor: 0, head: 0 });
           });
           return;
         }
+        const joinIndex = previous.inlineContent.length;
+        this.commands.joinStandoff(previous.key, resolved.nodeKey);
+        queueMicrotask(() => {
+          this.focus.request(previous.key, { reason: "join" });
+          this.mounts.get(previous.key)?.restoreInlineSelection?.({ anchor: joinIndex, head: joinIndex });
+        });
+        return;
       }
       text = "";
     } else if (event.inputType === "deleteContentForward") {
@@ -290,21 +289,20 @@ export class InputGateway {
         end = adjacent(end,1);
       } else if (start === end && end === node.inlineContent.length) {
         const next = this.adjacentSibling(resolved.nodeKey, 1);
-        if (next) {
-          if (event.cancelable) event.preventDefault();
-          event.stopPropagation();
-          const reason = isNote(next.payload) ? noteMergeMessage : modeJoinError(node.payload, next.payload);
-          if (reason) { this.notice(reason); return; }
-          if (next.viewType !== "standoff-editor-block") {
-            queueMicrotask(() => this.focus.request(next.key, { reason: "delete-boundary", caret: "start" }));
-            return;
-          }
-          const joinIndex = node.inlineContent.length;
-          if (next.inlineContent.length === 0) this.commands.remove(next.key);
-          else this.commands.joinStandoff(resolved.nodeKey, next.key);
-          queueMicrotask(() => resolved.handle.restoreInlineSelection?.({ anchor: joinIndex, head: joinIndex }));
+        if (event.cancelable) event.preventDefault();
+        event.stopPropagation();
+        if (!next) return;
+        const reason = isNote(next.payload) ? noteMergeMessage : modeJoinError(node.payload, next.payload);
+        if (reason) { this.notice(reason); return; }
+        if (next.viewType !== "standoff-editor-block") {
+          queueMicrotask(() => this.focus.request(next.key, { reason: "delete-boundary", caret: "start" }));
           return;
         }
+        const joinIndex = node.inlineContent.length;
+        if (next.inlineContent.length === 0) this.commands.remove(next.key);
+        else this.commands.joinStandoff(resolved.nodeKey, next.key);
+        queueMicrotask(() => resolved.handle.restoreInlineSelection?.({ anchor: joinIndex, head: joinIndex }));
+        return;
       }
       text = "";
     } else {
@@ -720,6 +718,12 @@ export class InputGateway {
     if (id !== "block.delete") return this.runCommand(id, resolved.nodeKey);
     if (event.cancelable) event.preventDefault();
     event.stopPropagation();
+    if (resolved.handle.root.closest('[data-sticky-root]')?.getAttribute('data-sticky-root') === resolved.nodeKey) {
+      this.notice(noteMergeMessage); return;
+    }
+    if (resolved.handle.root.closest('[data-portal-source]')) {
+      this.notice('Open in Source to delete this block.'); return;
+    }
     const target = this.blockDeleteTarget ? this.blockDeleteTarget(resolved.nodeKey) : resolved.nodeKey;
     if (!target) return;
     const fallback = this.focusFallback(target);
@@ -735,8 +739,29 @@ export class InputGateway {
     start: number,
     end: number,
   ): void {
+    if (handle.root.closest('[data-portal-source]')) {
+      this.notice('Open in Source to split this block.'); return;
+    }
     const reason = modeContinuationError(node.payload);
     if (reason) { this.notice(reason); return; }
+    if (handle.root.closest('[data-sticky-root]')?.getAttribute('data-sticky-root') === nodeKey) {
+      // The Drawer owns this note root. A new paragraph belongs inside it.
+      let continuation: PlacementKey | undefined;
+      const length = node.inlineContent.length - (end - start);
+      this.commands.boundedStructuralTransaction("Continue spatial note", () => {
+        if (end !== start) this.commands.replaceInlineRange(nodeKey,start,end,"");
+        if (start < length) {
+          continuation = this.commands.splitStandoff(nodeKey,start,undefined,start===0);
+          this.commands.move(continuation,{kind:"at", parentKey:nodeKey,index:0});
+        } else {
+          continuation=this.commands.insert({id:crypto.randomUUID(),type:"standoff-editor-block",text:""},
+            {kind:"at",parentKey:nodeKey,index:0});
+        }
+      });
+      const next=continuation && this.nodeForPlacement(continuation,node.viewId);
+      if(next)queueMicrotask(()=>this.focus.request(next.key,{reason:"continue-note",caret:"start"}));
+      return;
+    }
     if (this.listInput.taskEnter?.(nodeKey, start, end)) return;
     if (start === 0 && end === 0 && node.inlineContent.length === 0 && this.listInput.exitEmpty(nodeKey)) return;
     const resultingLength = node.inlineContent.length - (end - start);

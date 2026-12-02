@@ -19,7 +19,7 @@ import type { ApplicationKnowledge, DocumentTarget, NativeReferenceItem, VaultSe
 
 type Source = DocumentTarget & {contentKey:string; placement:string};
 type Stamp = {derivedCurrent?:()=>void; vault:DocumentVaultLease; signature:string; revision:number};
-type Passage = {contentKey?:string; blockId:string; start:number; end:number; coordinate:'cell'|'utf16'};
+type Passage = {placementKey?:string; contentKey?:string; blockId:string; start:number; end:number; coordinate:'cell'|'utf16'};
 type Selection = Stamp & {id:string; viewId:string; ranges:TextRangeSnapshot[]};
 type Reference = Stamp & {source:Source; contentKey:string; property:JsonObject; index:number; target?:DocumentTarget; removable:boolean};
 export interface KnowledgeHost {

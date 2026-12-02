@@ -47,6 +47,17 @@ export function FlintView(props:{application:DocumentApplicationInstance; initia
     const saveShortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
       const boundary = editorInputBoundary(event);
+      const standardSave = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's';
+      const target = event.target;
+      if ((boundary || standardSave) && target instanceof Element && shell.contains(target) && target.closest('[data-portal-source]') && app.savePortalSource) {
+        const saveSource = () => {
+          if (!event.isComposing && !storage() && !vault()?.busy && !vault()?.readOnly)
+            void app.savePortalSource!(target).catch(e => setError(String(e)));
+        };
+        if (boundary) app.handleSaveShortcut?.(event, saveSource);
+        else { event.preventDefault(); event.stopImmediatePropagation(); saveSource(); }
+        return;
+      }
       if (boundary) {
         if (shell.contains(boundary.handle.root)) app.handleSaveShortcut?.(event, () => {
           if (!storage() && app.properties() && !vault()?.readOnly && !vault()?.busy) void save();
@@ -135,6 +146,7 @@ export function FlintView(props:{application:DocumentApplicationInstance; initia
         <Show when={!app.properties()}><section class="flint-welcome"><img src={identity} alt="Flint — a space for ideas"/><div><small>A SPACE FOR IDEAS</small><h1>Make room for your next thought.</h1><p>{vault()?'Choose a Document from your Library, or create one in the selected folder.':'Bring your Documents together. Open a Cavern to browse, write and follow connections.'}</p><button onClick={()=>vault()?focusLibrary():chooseVault()}>{vault()?'Browse / New Document':'Open a Cavern'}</button><button onClick={e=>openStorage(e.currentTarget)}>Open native file</button></div></section></Show>
         {/* This slot is unconditional. Shell presentation never reparents or remounts it. */}
         <app.tabs />
+        <Show when={app.portals && view() === 'document'}><Dynamic component={app.portals!}/></Show>
         <Show when={props.spatialGraph !== false && view()==='graph' && app.properties()}><DocumentGraph application={app} root={()=>shell} showDocument={()=>setView('document')}/></Show>
       </main>
       <Show when={compact()}><FlintPaneSplitter pane="context" controls={inspectorId} width={()=>preferences.layout.inspectorWidth} root={()=>shell} resize={(width,save)=>preferences.set('inspectorWidth',width,save)}/></Show>

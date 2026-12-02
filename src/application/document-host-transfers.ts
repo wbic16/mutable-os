@@ -7,7 +7,7 @@ import type { DocumentSessionStore, RetainedDocumentSession } from './document-s
 
 /** E1.2 internal capabilities. No product Detach command or shell factory. */
 export interface DocumentHostPort {
-  readonly kind: 'flint-tab' | 'managed-document';
+  readonly kind: 'flint-tab' | 'managed-document' | 'scrollspace';
   readonly ownerKey: string;
   readonly slotKey: string;
   readonly windowId: string;

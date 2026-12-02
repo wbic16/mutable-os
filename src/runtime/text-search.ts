@@ -41,6 +41,7 @@ export function scopeNodes(editor: ReactiveEditor, scope: SearchScope, extraType
     if (key !== scope.rootKey && node.viewType === "document-block") return;
     if (scope.region === "main" && key !== scope.rootKey && side.test(node.viewType)) return;
     const route = [...path, key], names = [...labels, nodeLabel(node)], next = new Set(seen).add(node.contentKey);
+    if ((node.payload.metadata as {ghost?: unknown} | undefined)?.ghost) return;
     if (["standoff-editor-block", "standoff-code-mirror-block", "text-block", "plain-text-block", ...sourceTextTypes,...extraTypes].includes(node.viewType)) found.push({ node, path: route, breadcrumb: names.join(" / ") });
     else if (typeof node.payload.text === "string" && node.payload.text) unsupported.add(node.viewType);
     for (const child of node.children) visit(child, route, names, next);

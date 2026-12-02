@@ -1,3 +1,7 @@
+import { boundedMembers, boundedText, portalStart } from '../features/portals/bounded';
+import {isSpaceFilename} from '../features/scrollspace/manifest';
+import { portalBlockChoices } from '../features/portals/model';
+import { FlintPortals } from "../features/portals/flint-portals";
 import { dispatchEditorSave } from '../input/editor-global-input';
 import {registerDocumentPresentations} from './document-presentation-registration';
 import {RegisteredApplicationView,originPresentationHost} from './application-presentations';
@@ -116,6 +120,7 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
       navigationTabs.set(props.nodeKey, navigation);
       const [navigationRevision, setNavigationRevision] = createSignal(0);
       const detachment = appId === "flint" ? retainedSessions?.detachment : undefined;
+      const scrollspaceTabs = new Map<string, { eligible(): boolean; active(): boolean; toggle(): void }>();
       const tabSession = (key: string) => detachment?.forSlot(props.nodeKey,key);
       const detachedTab = (key: string) => detachment?.detached(tabSession(key)) ?? false;
       const liveViews = new Map<string, BlockTreeProjection>();
@@ -131,7 +136,8 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
             const key = (menu?.data as { documentTab?: string } | undefined)?.documentTab ?? activeTab();
             const session=key&&tabSession(key), detached=key&&detachedTab(key);
             const reason=detachment && !detached ? detachment.reason(session||undefined) : undefined;
-            return [...tabOrientationMenu(editor, row()?.key), { label: 'Export Document', disabled: !key || !tabId(key), run: () => {
+            const spatial = key && key === activeTab() ? scrollspaceTabs.get(key) : undefined;
+            return [...(spatial?.eligible() ? [{ label: spatial.active() ? "Return to Flint" : "Open in Scroll", run: spatial.toggle }] : []), ...tabOrientationMenu(editor, row()?.key), { label: 'Export Document', disabled: !key || !tabId(key), run: () => {
               guard(); const id = key && tabId(key);
               if (!id) throw new Error('The Document is no longer available.');
               return exportDocument(editor, id, {vault: selectedVault()?.root, viewId: editor.node(key!)?.viewId, current: () => mounted && !!key && tabId(key) === id});
@@ -145,10 +151,11 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
         const placement = () => resolve(target.documentId)?.placement;
         return <Show when={placement()} keyed fallback={<p role="status">Document unavailable: {target.documentId}. Its canonical source is missing or ambiguous.</p>}>{source =>
           (() => {
-            const contents = () => <TransientDocumentView editor={editor} placement={source} selected={activeTab() === target.tabKey}
+            const contents = () => <TransientDocumentView editor={editor} placement={source} flint={appId === "flint"}
+              registerScrollspace={mode => { scrollspaceTabs.set(target.tabKey, mode); return () => scrollspaceTabs.delete(target.tabKey); }} selected={activeTab() === target.tabKey}
               onProjection={view => { liveViews.set(target.tabKey, view); setViewRevision(n => n + 1); return () => { if(liveViews.get(target.tabKey)===view) { liveViews.delete(target.tabKey); setViewRevision(n => n + 1); } }; }}
               bookmark={() => bookmarks.get(target.tabKey)} remember={value => bookmarks.set(target.tabKey, value)} />;
-            return retainedSessions ? <RetainedDocumentHost ownerKey={props.nodeKey} slotKey={target.tabKey}
+            return retainedSessions ? <RetainedDocumentHost ownerKey={props.nodeKey} slotKey={target.tabKey} sourceDocumentId={target.documentId}
               placement={source} selected={activeTab() === target.tabKey} render={contents} /> : contents();
           })()
         }</Show>;
@@ -191,6 +198,7 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
       const sessionLifetime = retainedSessions?.signal;
       sessionLifetime?.addEventListener("abort", cancelTabCloses, { once: true });
       onCleanup(() => { cancelTabCloses(); sessionLifetime?.removeEventListener("abort", cancelTabCloses); });
+      const activePortalClusters = new Map<string,string>();
       const closeTab = (key: string, closed = false, previousKeys?: string[], wasActive?: boolean, mayFocus = true) => {
         if (!mounted) return;
         const detached=tabSession(key); if(!closed&&detached&&detachment?.detached(detached)){void detachment.close(detached);return;}
@@ -204,7 +212,7 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
           const finish = () => {
             if (!mounted || controller.signal.aborted || pendingTabCloses.get(key) !== controller) return;
             const node = editor.node(key);
-            if (node && editor.viewVisibility.isClosed(node.placementKey)) closeTab(key, true, keys, active && generation === tabSelectionGeneration, focusCurrent?.() !== false);
+            if (node && editor.viewVisibility.isClosed(node.placementKey)) closeTab(key, true, keys, active && generation === tabSelectionGeneration, mayFocus && focusCurrent?.() !== false);
           };
           try {
             const allowed=conversationCloseGuard?.([tabId(key)??''],controller.signal,[key])??true;
@@ -218,6 +226,7 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
           return;
         }
         guard(); const keys = previousKeys ?? tabKeys(); if (!keys.includes(key)) return;
+        const closingDocumentId=tabId(key);
         const active = wasActive ? key : activeTab(), index = keys.indexOf(key), next = keys[index + 1] ?? keys[index - 1];
         // Only the view's tab is removed; the canonical Document (including edits)
         // remains in the object bank and can be reopened from the Library.
@@ -231,6 +240,7 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
           }
         });
         bookmarks.delete(key);
+        if(closingDocumentId && !tabKeys().some(k=>tabId(k)===closingDocumentId))activePortalClusters.delete(closingDocumentId);
         if (mayFocus && (active === key || !retainedSessions)) {
           editor.focus.request(props.nodeKey, { reason: "close-document-tab" });
           tabButtons.get(activeTab() ?? "")?.focus({ preventScroll: true });
@@ -328,7 +338,7 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
         // binding/status and repository publications. Never reuse storage evidence.
         const previousRows = new Map(previous?.documents.map(d => [vaultPath(d.location), d]));
         return { root: v.root, folders: scan.folders, markdown: scan.markdown.filter(p => !scan.documents.some(d => markdownProjectionName(vaultPath(d.location)) === p)), readOnly: scan.readOnly, complete: scan.complete,
-          busy: v.busy(), checking: v.checking(), cached: !!scan.cached, notice: v.notice(), operations: v.operations(), documentSaves:scan.documentSaves, candidates: [...(scan.other??[]),...scan.markdown],
+          busy: v.busy(), checking: v.checking(), cached: !!scan.cached, notice: v.notice(), operations: v.operations(), documentSaves:scan.documentSaves, spaces: (scan.other??[]).filter(isSpaceFilename), candidates: [...(scan.other??[]).filter(p=>!isSpaceFilename(p)),...scan.markdown],
           diagnostics: scan.diagnostics.map(d => `${d.path ?? d.resourceId ?? ''}: ${d.message}`),
           documents: scan.documents.map(d => {
             const bound = native.location(d.resourceId), loaded = !!resolve(d.resourceId) && !!bound && vaultPath(bound) === vaultPath(d.location) && d.state !== 'ambiguous';
@@ -381,6 +391,10 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
         verify: editor.features.vaultDiscoveryCache ? async () => { await lease().refreshListing(true,true); } : undefined,
         async openFile(location) { const v = lease(); v.requireListedFile(location); const id = await native.open(location); if (mounted && selectedVault() === v) openDocument(id); },
         openCandidate: location => openCandidate(location),
+        openSpace: editor.commandRegistry.owner('scrollspace.open') ? async location => {
+          const v=lease(); v.requireDirectory(location.folder); vaultLeaf(location.filename);
+          await editor.commandRegistry.execute('scrollspace.open',{targetKey:props.nodeKey,args:{location,vaultRoot:v.root}});
+        } : undefined,
         async createDocument(folder, filename, title, format = 'page') {
           if (!editor.features.documentFormats && format !== 'page') throw new Error('Document formats are disabled.');
           const v = lease(), destination = {folder, filename}; destinationIn(v, destination);
@@ -446,7 +460,7 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
           guard(); if(!current()||activeId()!==target.documentId) throw new Error('Navigation was superseded');
           const view=liveViews.get(activeTab()!); if(!view) throw new Error('Document occurrence is unavailable');
           const nodes=Object.values(view.state.nodes);
-          const candidates=passage?nodes.filter(n=>(passage.contentKey===undefined||n.contentKey===passage.contentKey)&&n.payload.id===passage.blockId&&editor.blockQueries.ancestorPath(n.key).filter(a=>a.viewType==='document-block').at(-1)?.key===view.state.rootKey):nodes.filter(n=>n.payload.id===target.blockId);
+          const candidates=passage?nodes.filter(n=>(passage.placementKey===undefined||n.placementKey===passage.placementKey)&&(passage.contentKey===undefined||n.contentKey===passage.contentKey)&&n.payload.id===passage.blockId&&editor.blockQueries.ancestorPath(n.key).filter(a=>a.viewType==='document-block').at(-1)?.key===view.state.rootKey):nodes.filter(n=>n.payload.id===target.blockId);
           if(candidates.length!==1)throw new Error('Block identity is missing or ambiguous in this occurrence');
           const node=passage?candidates[0]:nodes.find(n=>['standoff-editor-block','text-block','plain-text-block'].includes(n.viewType)&&editor.blockQueries.ancestorPath(n.key).filter(a=>a.viewType==='document-block').at(-1)?.key===view.state.rootKey)??candidates[0];
           const range={nodeKey:node.key,contentKey:node.contentKey,placementKey:node.placementKey,version:editor.repository.state.contents[node.contentKey].inlineRevision,start:passage?.start??0,end:passage?.end??0,coordinate:passage?.coordinate??'cell' as const};
@@ -607,6 +621,58 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
             return String(document.id);
           },
           documents: () => documents().map(({ id, title }) => ({ id, title })), tabs, files, vault, properties, knowledge, interchange, entityBacklinks: EntityBacklinks,
+          savePortalSource: documentSaver && editor.features.flintPortals ? async target => {
+            const session=retainedSessions?.forElement(target), source=session?.sourceDocumentId;
+            if (!source || !session?.current() || session.host.ownerKey!==props.nodeKey || native?.sourceReadOnly(source) ||
+                editor.mounts.get(session.rootKey)?.composing) return false;
+            return documentSaver.save(source);
+          } : undefined,
+          portals: appId === 'flint' && editor.features.flintPortals && retainedSessions ? () =>
+            <Show when={activeId()} keyed>{id=><FlintPortals host={{
+              editor, ownerKey: props.nodeKey, ownerId: id, activeClusters:activePortalClusters,
+              windowId: () => editor.windowManager?.ownerForNode(props.nodeKey) ?? props.nodeKey,
+              documents: () => {
+                const choices = new Map(documents().map(d => [d.id,{id:d.id,title:d.title}]));
+                for (const d of selectedVault()?.listing().documents ?? []) if (d.state !== 'ambiguous' && !choices.has(d.resourceId))
+                  choices.set(d.resourceId,{id:d.resourceId,title:d.title || d.location.filename});
+                return [...choices.values()];
+              },
+              location: id=>native?.location(id), source: resolve, readOnly: () => !!selectedVault()?.listing().readOnly || !!native?.sourceReadOnly(id),
+              editableSource: source => !native?.sourceReadOnly(source),
+              ensureSource: async (source,signal,hint) => {
+                guard();
+                if (resolve(source)?.placement) return;
+                const v=lease(), matches=v.listing().documents.filter(d=>d.resourceId===source);
+                if (!matches.length && native && hint && vaultContains(v.root,hint.folder) && v.listing().other?.includes(vaultPath(hint))) {
+                  await native.openCompatible(hint,v.root,signal,source);
+                  if(signal.aborted || selectedVault()!==v)throw Error('The active Portal host changed.');
+                  setRevision(n=>n+1);return;
+                }
+                if (!native || matches.length !== 1 || matches[0].state === 'ambiguous') throw Error('Source Document missing or ambiguous. Refresh the Library or relink the Portal.');
+                v.requireListedFile(matches[0].location);
+                const byteHash=matches[0].byteHash ?? matches[0].baseline?.nativeHash;
+                if (!byteHash) throw Error('Verify the source file in the Library before opening this Portal.');
+                const {id:loaded}=await native.openVerified(matches[0].location,{resourceId:source,byteHash},()=>{
+                  guard();signal.throwIfAborted();
+                  if(selectedVault()!==v)throw Error('The active Vault changed.');
+                },signal);
+                if (signal.aborted || selectedVault()!==v || loaded!==source) throw Error('Portal source changed during admission.');
+                setRevision(n=>n+1);
+              },
+              save: async source => { if(!documentSaver) throw Error('Native Save unavailable.'); return documentSaver.save(source); },
+              reveal: async target => {
+                const doc=resolve(target.documentId);
+                const rows=doc ? portalBlockChoices(editor.repository.readState(),doc.contentKey):[];
+                const placementKey=portalStart(editor,rows,target);
+                if(!placementKey)throw Error('The Portal block is missing or ambiguous.');
+                const members=target.scope && doc && boundedMembers(editor,rows,target,placementKey);
+                const range=members && boundedText(editor,members[0],target);
+                if(target.scope && !range)throw Error('The Portal boundary is unavailable.');
+                const blockId=rows.find(row=>row.placement===placementKey)!.id;
+                await knowledgeHost.navigate({documentId:target.documentId,blockId,title:'Portal source',location:''},
+                  {placementKey,blockId,start:range?.start??0,end:range?.end??0,coordinate:'cell'},()=>mounted);
+              },
+            }}/>}</Show> : undefined,
           recentDocuments: recents ? {
             items: () => recents.items(recentVaultId()).map(d => ({ ...d, title: resolve(d.id)?.title ?? d.title, location: native?.location(d.id) ?? d.location })),
             remove(id) { guard(); recents.remove(id, recentVaultId()); },
@@ -641,6 +707,8 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
             editor.commands.setPayloadField(doc.placement, 'metadata', {...metadata, title: value.title.trim(), tags}, 'Edit Document properties');
           },
           openDocument,
+          revealPosition: (id,blockId,start,end) => knowledgeHost.navigate(
+            {documentId:id,blockId,title:'Source Document',location:''}, {blockId,start,end,coordinate:'cell'},()=>mounted),
           renameDocument(id: string, title: string) {
             guard(); const doc = resolve(id); if (!doc?.placement || !title.trim()) return;
             const content = editor.repository.readState().contents[doc.contentKey];
@@ -652,7 +720,7 @@ export function documentApplicationCapabilities(editor: ReactiveEditor, scope: F
           key:props.nodeKey,applicationId:appId,application,windowId:()=>editor.windowManager?.ownerForNode(props.nodeKey),
           desktop:()=> <Dynamic component={definition.view} initialView={initialView} application={application}/>,
           tabs:()=>tabKeys().map(key=>({key,documentId:tabId(key),title:resolve(tabId(key)??'')?.title??'Unavailable Document',dirty:!!native?.isDirty(tabId(key)??'')})),
-          documentTabs,closeTab,
+          documentTabs, closeTab:(key:string,options?:{preserveFocus:boolean})=>closeTab(key,false,undefined,undefined,!options?.preserveFocus),
           setTabActivity:(value:(id:string)=>string)=>{setTabActivity(()=>value);return ()=>setTabActivity(undefined);},
           setCloseGuard:(value:(ids:readonly string[],signal?:AbortSignal,keys?:readonly string[])=>boolean|Promise<boolean>)=>{conversationCloseGuard=value;return ()=>{if(conversationCloseGuard===value)conversationCloseGuard=undefined;};},
           activeTab,selectTab:chooseTab,presented:setExternalPresentation,

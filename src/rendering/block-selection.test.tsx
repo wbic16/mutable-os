@@ -204,7 +204,7 @@ describe("Block selection and reordering", () => {
   });
   it("handles drag/drop events and rejects cross-parent list moves", () => {
     const { editor, click, handle, root, key } = setup([paragraph("a"), paragraph("b"), { id: "group", type: "indented-list-block", children: [paragraph("nested")] }]);
-    click("a"); const dataTransfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    click("a"); const dataTransfer = { files: [], items: [], setData: vi.fn(), effectAllowed: "", dropEffect: "" };
     const drag = (element: Element, type: string, clientY = 20) => {
       const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY }); Object.defineProperty(event, "dataTransfer", { value: dataTransfer }); element.dispatchEvent(event); return event;
     };

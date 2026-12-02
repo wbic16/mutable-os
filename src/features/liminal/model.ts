@@ -15,6 +15,7 @@ export const noteMergeMessage = 'Use Delete note in the note options to remove i
 
 export const edges = ['north', 'west', 'east', 'south'] as const;
 export type LiminalEdge = typeof edges[number];
+export const notePrefix: Record<LiminalEdge,string> = {south:'F',north:'H',west:'L',east:'R'};
 export const edgeTitles: Record<LiminalEdge, string> = {
   north: 'Headnotes', west: 'Left notes', east: 'Right notes', south: 'Footnotes',
 };

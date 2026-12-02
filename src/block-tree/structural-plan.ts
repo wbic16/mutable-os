@@ -1,3 +1,4 @@
+import {portalMetadataOwner} from '../features/portals/model';
 import { slotEdge } from '../features/liminal/model';
 import {preferencesMetadataOwner} from './dialectic-preferences-plan';
 import {sequenceMetadataOwner} from './dialectic-sequence-plan';
@@ -7,7 +8,7 @@ import {dialecticRangeRoot,dialecticRangePayloadOnly} from './dialectic-range-pl
 import { inlineOwnerFor } from './inline-plan';
 import type { ContentRecord, Location, PlacementRecord, RepositoryOperation, RepositoryState } from './types';
 
-export interface StructuralChange { preferencesMetadataOwner?:string; definitionChanges?:{owner:string;ids:string[]}; sequenceMetadataOwner?:string; rangePayloadOwners?:string[]; gloss?: import("./gloss-plan").GlossChange; tabOrientationOwner?: string; tabMetadata?: { owners: string[]; inlineOwner?: string }; membership?: { key:string; before?:string; after?:string }[]; contents: string[]; childrenOwners: string[]; inlineOwners: string[] }
+export interface StructuralChange { portalMetadataOwner?:string; preferencesMetadataOwner?:string; definitionChanges?:{owner:string;ids:string[]}; sequenceMetadataOwner?:string; rangePayloadOwners?:string[]; gloss?: import("./gloss-plan").GlossChange; tabOrientationOwner?: string; tabMetadata?: { owners: string[]; inlineOwner?: string }; membership?: { key:string; before?:string; after?:string }[]; contents: string[]; childrenOwners: string[]; inlineOwners: string[] }
 export interface StructuralEvidence {
   locationOf(key: string): Location | undefined;
   referenceCount(key: string): number;
@@ -28,7 +29,7 @@ function liminalRelationChange(before: ContentRecord, after: ContentRecord, stat
   for (const name of names) {
     const a = before.ownedRelations[name], b = after.ownedRelations[name];
     if (a === b) continue;
-    if (!slotEdge(name) || a && b || b && after.wireRelation !== 'present' || Object.hasOwn(before.opaqueRelations, name) || Object.hasOwn(after.opaqueRelations, name)) return false;
+    if (!(slotEdge(name) || name === "mutable:ghosts" && before.viewType === "document-block") || a && b || b && after.wireRelation !== 'present' || Object.hasOwn(before.opaqueRelations, name) || Object.hasOwn(after.opaqueRelations, name)) return false;
     const key = a || b;
     const placement = state.placements[key] ?? ops.find((op): op is Extract<RepositoryOperation, {kind: 'put-placement'}> => op.kind === 'put-placement' && op.record.key === key)?.record;
     if (!placement || placement.kind !== 'owned') return false;
@@ -44,6 +45,8 @@ function liminalRelationChange(before: ContentRecord, after: ContentRecord, stat
  * ancestry without enumerating unrelated records or traversing unchanged text. */
 export function structuralChangeFor(state: RepositoryState, operations: RepositoryOperation[], evidence: StructuralEvidence): StructuralChange | undefined {
   if (!operations.length) return;
+  const portalOwner=portalMetadataOwner(state,operations);
+  if(portalOwner)return {portalMetadataOwner:portalOwner,contents:[portalOwner],childrenOwners:[],inlineOwners:[]};
   const preferencesOwner=preferencesMetadataOwner(state,operations);
   if(preferencesOwner)return {preferencesMetadataOwner:preferencesOwner,contents:[preferencesOwner],childrenOwners:[],inlineOwners:[]};
   const sequenceOwner=sequenceMetadataOwner(state,operations);

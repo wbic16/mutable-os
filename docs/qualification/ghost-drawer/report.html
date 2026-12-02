@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Drawer · Implementation and qualification</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.55 system-ui, sans-serif; }
+  body { max-width: 800px; margin: 3rem auto; padding: 0 1.25rem; }
+  h1, h2 { line-height: 1.2; } h2 { margin-top: 2rem; font-size: 1.25rem; }
+  figure { margin: 1.5rem 0; } img { display: block; max-width: 100%; height: auto; }
+  figcaption { margin-top: .45rem; font-size: .9rem; }
+  li + li { margin-top: .55rem; }
+</style>
+<main>
+<h1>Ghost Drawer</h1>
+<p>Each retired passage now has one card in Flint. Its inscription is the original standoff block, so selecting an entity, applying a retrospective annotation, or following a nested marker uses the document editor. The card header shows the anchor status and the retirement date in the reader’s locale.</p>
+<h2>Before and after</h2>
+<p>These Chrome captures show the same ten-character selection, <code>backstage</code> followed by one space. An exact DOM text comparison verified the trailing space in each capture.</p>
+<figure><a href="before.png"><img src="before.png" width="740" alt="Original drawer with backstage displayed in both the list and the editor, above a row of adjoining action buttons."></a><figcaption>Original drawer at 740 pixels.</figcaption></figure>
+<figure><a href="after.png"><img src="after.png" width="740" alt="Refined drawer with a search field, status filters, anchor switch, and one lavender-edged card containing backstage."></a><figcaption>Refined drawer at the same width and with the same passage.</figcaption></figure>
+<figure><a href="narrow-dark.png"><img src="narrow-dark.png" width="324" alt="Dark drawer at a narrow width, with filters and anchor switch on separate lines above the passage."></a><figcaption>At 324 pixels, the search, filters, and switch wrap without horizontal overflow.</figcaption></figure>
+<h2>Reading and restoration</h2>
+<p>Go to anchor and Restore are available on the card. The overflow holds detachment, reattachment, and confirmed deletion. Restore at caret uses the document position captured on entering the drawer. If the target text has changed, the reader chooses a fresh insertion point. Opening a Ghost from its marker reveals its card, including when a filter had hidden it.</p>
+<h2>Qualification</h2>
+<ul>
+<li>The targeted suite covered the drawer, Ghost lifecycle, active graph filtering, toolbar, annotation events, context menus, and manual save. All 49 tests passed. Cases included entity-name search, inherited and retrospective annotations, nested navigation, long passages, empty states, reattachment, cancelled deletion, undo, and a stale restore position.</li>
+<li>In the Flint browser fixture, Escape returned focus to the disclosure button. Restore at caret inserted the exact fixture at the previously selected position. A retired selection retained its inherited font weight of 600 in the rendered cells. The unfocused inscription had no surface outline or visible drag handle.</li>
+<li>With the shelf open, 20 native Chrome text inputs updated the active paragraph. The drawer received zero DOM mutations, the repository took zero snapshots, and the inscription kept the same mounted element.</li>
+<li>A 20-passage regression fixture mounted 16 cards initially and exposed the rest through Show more passages. Passages over 600 character cells open on demand. Annotation history mounts when disclosed. A typing regression also checked for zero reads of an unrelated Ghost payload and zero retired-text searches.</li>
+</ul>
+</main>
+</html>

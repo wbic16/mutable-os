@@ -32,6 +32,8 @@ export interface MountHandle {
   inlineBoundary?(index: number): { node: Node; offset: number };
   /** Alternate native presentations expose their shared cached geometry. */
   inlineRangeRects?(start:number,end:number):DOMRectReadOnly[];
+  /** Read-only text presentations retain visual runs instead of individual Cell boxes. */
+  compactRangeGeometry?: boolean;
   inlineCaretRect?(index:number):DOMRectReadOnly|undefined;
   inlinePointAt?(x: number, y: number): number;
   captureText?(): string;
@@ -53,6 +55,7 @@ export class MountRegistry {
   private byElement = new WeakMap<Element, NodeKey>();
   private generations = new Map<NodeKey, number>();
   private subscribers = new Set<MountSubscriber>();
+  private releaseSubscribers = new Set<MountSubscriber>();
   private selections = new Map<NodeKey, NativeTextSelection>();
   private inlineSelections = new Map<NodeKey, { anchor: number; head: number }>();
 
@@ -61,7 +64,10 @@ export class MountRegistry {
     handle: Omit<MountHandle, "generation">,
   ): () => void {
     const previous = this.byNode.get(nodeKey);
-    if (previous) this.detach(previous);
+    if (previous) {
+      this.detach(previous);
+      for (const subscriber of this.releaseSubscribers) subscriber(nodeKey, previous);
+    }
     const generation = (this.generations.get(nodeKey) ?? 0) + 1;
     this.generations.set(nodeKey, generation);
     const mounted: MountHandle = { ...handle, generation };
@@ -79,6 +85,7 @@ export class MountRegistry {
       if (inline) this.inlineSelections.set(nodeKey, inline);
       this.byNode.delete(nodeKey);
       this.detach(mounted);
+      for (const subscriber of this.releaseSubscribers) subscriber(nodeKey, mounted);
     };
   }
 
@@ -92,9 +99,13 @@ export class MountRegistry {
     this.byNode.clear(); this.generations.clear(); this.selections.clear(); this.inlineSelections.clear();
   }
 
-  subscribe(subscriber: MountSubscriber): () => void {
+  subscribe(subscriber: MountSubscriber, released?: MountSubscriber): () => void {
     this.subscribers.add(subscriber);
-    return () => this.subscribers.delete(subscriber);
+    if (released) this.releaseSubscribers.add(released);
+    return () => {
+      this.subscribers.delete(subscriber);
+      if (released) this.releaseSubscribers.delete(released);
+    };
   }
 
   get(nodeKey: NodeKey): MountHandle | undefined {

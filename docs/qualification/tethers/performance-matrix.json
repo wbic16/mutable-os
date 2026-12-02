@@ -1,0 +1,836 @@
+[
+  {
+    "total": 1,
+    "visible": 1,
+    "distant": 0,
+    "cold": {
+      "editors": 14,
+      "projections": 5,
+      "subscribers": 23,
+      "observers": {
+        "ResizeObserver": 35,
+        "IntersectionObserver": 14,
+        "MutationObserver": 4
+      },
+      "drawn": 1
+    },
+    "operations": {
+      "unrelatedTyping": {
+        "elementReads": 24,
+        "rangeReads": 432,
+        "snapshots": 0,
+        "domMutations": 88,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 1
+        },
+        "handlerMs": {
+          "n": 24,
+          "median": 1.5,
+          "p95": 2.5,
+          "max": 4.5
+        },
+        "nextFrameMs": {
+          "n": 24,
+          "median": 16.700000047683716,
+          "p95": 18.30000001192093,
+          "max": 18.5
+        },
+        "restored": true
+      },
+      "anchoredTyping": {
+        "elementReads": 144,
+        "rangeReads": 96,
+        "snapshots": 0,
+        "domMutations": 155,
+        "connectionMutations": 72,
+        "changedPaths": [
+          "f2ae6c12-d31b-4c72-8592-88a358100e8a"
+        ],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 24,
+          "elementReads": 48,
+          "paths": 24
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 1
+        },
+        "handlerMs": {
+          "n": 24,
+          "median": 1.199999988079071,
+          "p95": 1.5,
+          "max": 1.7999999523162842
+        },
+        "nextFrameMs": {
+          "n": 24,
+          "median": 16.599999964237213,
+          "p95": 18.400000035762787,
+          "max": 18.5
+        },
+        "restored": true
+      },
+      "connectedMove": {
+        "elementReads": 20,
+        "rangeReads": 28,
+        "snapshots": 0,
+        "domMutations": 40,
+        "connectionMutations": 3,
+        "changedPaths": [
+          "f2ae6c12-d31b-4c72-8592-88a358100e8a"
+        ],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 1
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 1
+        }
+      },
+      "unrelatedMove": {
+        "elementReads": 12,
+        "rangeReads": 0,
+        "snapshots": 0,
+        "domMutations": 2,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 1
+        }
+      },
+      "cameraPan": {
+        "elementReads": 16,
+        "rangeReads": 0,
+        "snapshots": 0,
+        "domMutations": 8,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 1
+        },
+        "steps": 8
+      },
+      "cameraZoom": {
+        "elementReads": 48,
+        "rangeReads": 0,
+        "snapshots": 0,
+        "domMutations": 16,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 1
+        },
+        "steps": 4
+      },
+      "cull": {
+        "elementReads": 22,
+        "rangeReads": 56,
+        "snapshots": 0,
+        "domMutations": 276,
+        "connectionMutations": 1,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 16,
+          "projections": 3,
+          "subscribers": 21,
+          "observers": {
+            "ResizeObserver": 29,
+            "IntersectionObserver": 16,
+            "MutationObserver": 4
+          },
+          "drawn": 0
+        }
+      },
+      "reveal": {
+        "elementReads": 40,
+        "rangeReads": 47,
+        "snapshots": 0,
+        "domMutations": 277,
+        "connectionMutations": 7,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 2,
+          "measurements": 2,
+          "elementReads": 4,
+          "paths": 1
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 1
+        }
+      },
+      "createDelete": {
+        "elementReads": 110,
+        "rangeReads": 367,
+        "snapshots": 0,
+        "domMutations": 385,
+        "connectionMutations": 48,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 4
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 1
+        },
+        "cycles": 4
+      }
+    }
+  },
+  {
+    "total": 10,
+    "visible": 5,
+    "distant": 5,
+    "cold": {
+      "editors": 14,
+      "projections": 5,
+      "subscribers": 23,
+      "observers": {
+        "ResizeObserver": 35,
+        "IntersectionObserver": 14,
+        "MutationObserver": 4
+      },
+      "drawn": 5
+    },
+    "operations": {
+      "unrelatedTyping": {
+        "elementReads": 24,
+        "rangeReads": 432,
+        "snapshots": 0,
+        "domMutations": 88,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "handlerMs": {
+          "n": 24,
+          "median": 1.4000000357627869,
+          "p95": 2,
+          "max": 3.300000011920929
+        },
+        "nextFrameMs": {
+          "n": 24,
+          "median": 16.799999952316284,
+          "p95": 18.19999998807907,
+          "max": 18.19999998807907
+        },
+        "restored": true
+      },
+      "anchoredTyping": {
+        "elementReads": 144,
+        "rangeReads": 96,
+        "snapshots": 0,
+        "domMutations": 155,
+        "connectionMutations": 72,
+        "changedPaths": [
+          "f2ae6c12-d31b-4c72-8592-88a358100e8a"
+        ],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 24,
+          "elementReads": 48,
+          "paths": 24
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "handlerMs": {
+          "n": 24,
+          "median": 1.199999988079071,
+          "p95": 1.5,
+          "max": 1.800000011920929
+        },
+        "nextFrameMs": {
+          "n": 24,
+          "median": 16.69999998807907,
+          "p95": 17.69999998807907,
+          "max": 18.100000023841858
+        },
+        "restored": true
+      },
+      "connectedMove": {
+        "elementReads": 20,
+        "rangeReads": 28,
+        "snapshots": 0,
+        "domMutations": 51,
+        "connectionMutations": 14,
+        "changedPaths": [
+          "f2ae6c12-d31b-4c72-8592-88a358100e8a",
+          "2cde658e-f278-4c3b-9a9d-863a29770b19",
+          "1c67c1b5-2f5f-405a-ae03-6a8248484ff1",
+          "60653102-372b-4a77-918d-b3baac3fd910"
+        ],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 4
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        }
+      },
+      "unrelatedMove": {
+        "elementReads": 12,
+        "rangeReads": 0,
+        "snapshots": 0,
+        "domMutations": 2,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        }
+      },
+      "cameraPan": {
+        "elementReads": 16,
+        "rangeReads": 0,
+        "snapshots": 0,
+        "domMutations": 8,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "steps": 8
+      },
+      "cameraZoom": {
+        "elementReads": 48,
+        "rangeReads": 0,
+        "snapshots": 0,
+        "domMutations": 16,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "steps": 4
+      },
+      "cull": {
+        "elementReads": 22,
+        "rangeReads": 56,
+        "snapshots": 0,
+        "domMutations": 295,
+        "connectionMutations": 20,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 5
+        },
+        "census": {
+          "editors": 16,
+          "projections": 3,
+          "subscribers": 21,
+          "observers": {
+            "ResizeObserver": 29,
+            "IntersectionObserver": 16,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        }
+      },
+      "reveal": {
+        "elementReads": 40,
+        "rangeReads": 47,
+        "snapshots": 0,
+        "domMutations": 288,
+        "connectionMutations": 18,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 2,
+          "measurements": 2,
+          "elementReads": 4,
+          "paths": 5
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        }
+      },
+      "createDelete": {
+        "elementReads": 110,
+        "rangeReads": 367,
+        "snapshots": 0,
+        "domMutations": 441,
+        "connectionMutations": 104,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 4
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "cycles": 4
+      }
+    }
+  },
+  {
+    "total": 100,
+    "visible": 5,
+    "distant": 95,
+    "cold": {
+      "editors": 14,
+      "projections": 5,
+      "subscribers": 23,
+      "observers": {
+        "ResizeObserver": 35,
+        "IntersectionObserver": 14,
+        "MutationObserver": 4
+      },
+      "drawn": 5
+    },
+    "operations": {
+      "unrelatedTyping": {
+        "elementReads": 24,
+        "rangeReads": 432,
+        "snapshots": 0,
+        "domMutations": 88,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "handlerMs": {
+          "n": 24,
+          "median": 1.399999976158142,
+          "p95": 2.099999964237213,
+          "max": 3.099999964237213
+        },
+        "nextFrameMs": {
+          "n": 24,
+          "median": 16.69999998807907,
+          "p95": 17.399999976158142,
+          "max": 18
+        },
+        "restored": true
+      },
+      "anchoredTyping": {
+        "elementReads": 144,
+        "rangeReads": 96,
+        "snapshots": 0,
+        "domMutations": 155,
+        "connectionMutations": 72,
+        "changedPaths": [
+          "f2ae6c12-d31b-4c72-8592-88a358100e8a"
+        ],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 24,
+          "elementReads": 48,
+          "paths": 24
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "handlerMs": {
+          "n": 24,
+          "median": 1.199999988079071,
+          "p95": 1.4000000357627869,
+          "max": 1.800000011920929
+        },
+        "nextFrameMs": {
+          "n": 24,
+          "median": 16.69999998807907,
+          "p95": 17.80000001192093,
+          "max": 17.899999976158142
+        },
+        "restored": true
+      },
+      "connectedMove": {
+        "elementReads": 20,
+        "rangeReads": 28,
+        "snapshots": 0,
+        "domMutations": 51,
+        "connectionMutations": 14,
+        "changedPaths": [
+          "f2ae6c12-d31b-4c72-8592-88a358100e8a",
+          "2cde658e-f278-4c3b-9a9d-863a29770b19",
+          "1c67c1b5-2f5f-405a-ae03-6a8248484ff1",
+          "60653102-372b-4a77-918d-b3baac3fd910"
+        ],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 4
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        }
+      },
+      "unrelatedMove": {
+        "elementReads": 12,
+        "rangeReads": 0,
+        "snapshots": 0,
+        "domMutations": 2,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        }
+      },
+      "cameraPan": {
+        "elementReads": 16,
+        "rangeReads": 0,
+        "snapshots": 0,
+        "domMutations": 8,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "steps": 8
+      },
+      "cameraZoom": {
+        "elementReads": 48,
+        "rangeReads": 0,
+        "snapshots": 0,
+        "domMutations": 16,
+        "connectionMutations": 0,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 0
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "steps": 4
+      },
+      "cull": {
+        "elementReads": 22,
+        "rangeReads": 56,
+        "snapshots": 0,
+        "domMutations": 565,
+        "connectionMutations": 290,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 95
+        },
+        "census": {
+          "editors": 16,
+          "projections": 3,
+          "subscribers": 21,
+          "observers": {
+            "ResizeObserver": 29,
+            "IntersectionObserver": 16,
+            "MutationObserver": 4
+          },
+          "drawn": 95
+        }
+      },
+      "reveal": {
+        "elementReads": 40,
+        "rangeReads": 47,
+        "snapshots": 0,
+        "domMutations": 378,
+        "connectionMutations": 108,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 2,
+          "measurements": 2,
+          "elementReads": 4,
+          "paths": 5
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        }
+      },
+      "createDelete": {
+        "elementReads": 110,
+        "rangeReads": 367,
+        "snapshots": 0,
+        "domMutations": 441,
+        "connectionMutations": 104,
+        "changedPaths": [],
+        "tether": {
+          "resolutions": 0,
+          "measurements": 0,
+          "elementReads": 0,
+          "paths": 4
+        },
+        "census": {
+          "editors": 14,
+          "projections": 5,
+          "subscribers": 23,
+          "observers": {
+            "ResizeObserver": 35,
+            "IntersectionObserver": 14,
+            "MutationObserver": 4
+          },
+          "drawn": 5
+        },
+        "cycles": 4
+      }
+    }
+  }
+]

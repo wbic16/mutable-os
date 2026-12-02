@@ -1,3 +1,4 @@
+import { ghostMetadata } from '../features/ghosts/model';
 import type { ReactiveEditor } from '../reactive-editor/editor';
 import { linkedDefinitionOwner, resolveLinkedProperty } from '../block-tree/linked-annotations';
 import { resolveSearchScope } from '../runtime/text-search';
@@ -13,7 +14,7 @@ function snapshot(editor: ReactiveEditor, root: string) {
   const links: string[] = [];
   const visit = (key: string) => {
     const content = state.contents[key];
-    if (!content || dependencies.has(key) || (key !== root && content.viewType === 'document-block')) return;
+    if (!content || ghostMetadata(content.payload) || dependencies.has(key) || (key !== root && content.viewType === 'document-block')) return;
     dependencies.add(key);
     if (['standoff-editor-block','standoff-code-mirror-block'].includes(content.viewType) || ['mutable/citation-block','mutable/web-article-block'].includes(content.viewType)) {
       const properties = ['mutable/citation-block','mutable/web-article-block'].includes(content.viewType)?content.payload.blockProperties:content.payload.standoffProperties;

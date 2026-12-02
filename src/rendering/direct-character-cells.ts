@@ -67,7 +67,7 @@ export class DirectCharacterCells {
     }
     const hasControls = this.flow.hasAttribute('data-inline-markers');
     const nextCell = (node: ChildNode | null) => {
-      while (hasControls && node instanceof Element && node.classList.contains('liminal-marker')) node = node.nextSibling;
+      while (hasControls && node instanceof Element && node.hasAttribute('data-inline-marker')) node = node.nextSibling;
       return node;
     };
     let cursor = nextCell(this.flow.firstChild);

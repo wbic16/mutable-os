@@ -14,7 +14,7 @@ function textRecord(text: string, properties: JsonObject[]): ContentRecord {
 }
 
 it("agrees with compact replacement for inclusive ranges, both point forms, affinity and retained historical versions", () => {
-  const properties: JsonObject[] = [];
+  const properties: JsonObject[] = [{type:"portal/passage",start:1,end:3},{type:"liminal/note-anchor",start:1,end:3}];
   for (let first = 0; first <= 5; first++) {
     for (let last = first; last < 5; last++) properties.push({start: first, end: last, type: "style/bold", metadata: {a: 1}});
     for (const affinity of [undefined, "after", "before"]) for (const delta of [-1, 0]) {

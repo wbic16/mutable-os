@@ -20,6 +20,8 @@ test('v7 rebuild retains children, shared definitions, FTS, metadata and ownersh
  INSERT INTO AnnotationDefinition(guid,resourceGuid,ownerBlockGuid,annotationId,attributes) VALUES('d','r','b','a','{}');
  INSERT INTO StandoffProperty(guid,resourceGuid,sourceBlockGuid,identityKind,logicalGuid,startIndex,endIndex,coordinate,resolution,attributes,definitionAnnotationId) VALUES('s','r','b','authored','s',0,1,'cell','resolved','{}','a');`);
  const tables=['Resource','BlockProperty','BlockRelation','BlockTextRun','AnnotationDefinition','StandoffProperty'];const prior=tables.map(n=>db.prepare(`SELECT * FROM ${n}`).all());
+ // Existing segments get the active default in the retired-mentions migration.
+ for(const old of prior[tables.indexOf('StandoffProperty')])old.isRetired=0;
  const definition=db.prepare("SELECT sql FROM sqlite_schema WHERE name='AnnotationDefinition'").get().sql;
  migrate(db,'mutable');assert.equal(db.pragma('foreign_keys',{simple:true}),1);assert.equal(db.prepare("SELECT sql FROM sqlite_schema WHERE name='AnnotationDefinition'").get().sql,definition);
  assert.deepEqual(tables.map(n=>db.prepare(`SELECT * FROM ${n}`).all()),prior);assert.equal(verifyDatabase(db,'mutable').ok,true);

@@ -1,3 +1,4 @@
+import { remapGhostProvenance } from '../features/ghosts/model';
 import { clearNoteIdentity, anchorType } from '../features/liminal/model';
 import {assertScopedSemanticCopy} from '../block-tree/scoped-semantic-copy';
 import {contentLength,contentSlice} from "../block-tree/inline-sequence";
@@ -44,7 +45,7 @@ export function serializeSelection(state: RepositoryState, slices: Slice[], scop
   };
   const target = (p: JsonObject): Reference | undefined => typeof p.value === 'string'
     ? p.type === 'codex/entity-reference' ? external('entity', p.value)
-      : (p.type === 'codex/block-reference' || p.type === anchorType) ? external('block', p.value)
+      : (p.type === 'codex/block-reference' || p.type === anchorType || p.type === 'text/ghost' || p.type === 'text/restored-from') ? external('block', p.value)
         : p.type === 'reference/url' ? { kind: 'url', url: p.value } : undefined : undefined;
   const property = (p: JsonObject, contentKey: string) => {
     let reference = target(p);
@@ -137,6 +138,7 @@ export function serializeSelection(state: RepositoryState, slices: Slice[], scop
       }
       const priorPoints=new Set((Array.isArray(c.payload.standoffProperties)?c.payload.standoffProperties:[]).filter(p=>p.isZeroWidth&&p.end===p.start-1).map(p=>p.id));
       for (const p of clipProperties(c.payload.standoffProperties, start, end, contentLength(c), -start, !slice)) {
+        if (slice && p.type === 'text/ghost') continue;
         b.inline.properties.push({ ...property(p, c.key), startIndex: Number(p.start), endIndex: Number(p.end) + (p.isZeroWidth === true ? 0 : 1), isZeroWidth: p.isZeroWidth === true, ...(p.isZeroWidth === true ? { affinity: p.affinity as 'before' | 'after',...(priorPoints.has(p.id)?{pointEndOffset:-1 as const}:{}) } : {}) });
       }
     }
@@ -159,6 +161,10 @@ export function serializeSelection(state: RepositoryState, slices: Slice[], scop
     if(!annotationIds.has(sourceId))property({type:'tei/semantic',annotationId:sourceId},owner);
     return annotationIds.get(sourceId);
   },scope);
+  for (const b of f.blocks) {
+    remapGhostProvenance(b.data,blockIds);
+    for (const p of b.inline?.properties ?? []) remapGhostProvenance(p.attributes,blockIds);
+  }
   for(const b of f.blocks){const owner=semanticSources.get(b.localId)!;remap(b.data,owner);for(const p of [...b.blockProperties,...b.inline?.properties??[]])remap(p.attributes,owner);for(const a of b.inline?.atoms??[])if(a.kind==='alternative')remap(a.properties.metadata,owner);}
   for(let i=0;i<f.definitions.length;i++){if(f.definitions.length>LIMITS.properties)throw Error('Clipboard semantic closure exceeds the limit.');const d=f.definitions[i];remap(d.attributes,semanticSources.get(d.localId)!);}
   for (const { reference, sourceId } of pending) if (blockIds.has(sourceId)) Object.assign(reference, { kind: 'local', object: 'block', id: blockIds.get(sourceId) });

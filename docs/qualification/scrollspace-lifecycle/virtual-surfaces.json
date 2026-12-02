@@ -1,0 +1,60 @@
+{
+  "distant": 100,
+  "sources": 1,
+  "baseline": {
+    "sessions": 1,
+    "projections": 2,
+    "subscribers": 18,
+    "observers": {
+      "ResizeObserver": 15,
+      "IntersectionObserver": 7,
+      "MutationObserver": 2
+    },
+    "virtualFlows": 0,
+    "editors": 7,
+    "visiblePapers": 0
+  },
+  "admitted": {
+    "sessions": 2,
+    "projections": 3,
+    "subscribers": 19,
+    "observers": {
+      "ResizeObserver": 28,
+      "IntersectionObserver": 16,
+      "MutationObserver": 2
+    },
+    "virtualFlows": 1,
+    "editors": 16,
+    "visiblePapers": 1
+  },
+  "released": {
+    "sessions": 1,
+    "projections": 2,
+    "subscribers": 18,
+    "observers": {
+      "ResizeObserver": 15,
+      "IntersectionObserver": 7,
+      "MutationObserver": 2
+    },
+    "virtualFlows": 0,
+    "editors": 7,
+    "visiblePapers": 0
+  },
+  "independentSources": {
+    "flows": [
+      {
+        "id": "distant-0",
+        "rows": 9,
+        "virtual": true
+      },
+      {
+        "id": "second-source",
+        "rows": 9,
+        "virtual": true
+      }
+    ],
+    "resources": 2,
+    "verifiedIndependentInput": true,
+    "otherSurfaceScroll": 173
+  }
+}

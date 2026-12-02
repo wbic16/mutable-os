@@ -7,9 +7,9 @@ import {materializeLocalWorkspace} from '../reactive-editor/workspace-manifest';
 import {documentApplicationPorts} from './document-application-ports';
 const cleanups:Array<()=>void>=[];
 afterEach(()=>{cleanups.reverse().splice(0).forEach(f=>f());document.body.replaceChildren();vi.restoreAllMocks();vi.unstubAllGlobals();});
-async function setup(){
+async function setup(scrollspace = true){
  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({Success:false,Error:'isolated test'}),{status:503})));
- const session=new WorkspaceSession(materializeLocalWorkspace({type:'workspace-block',children:[{type:'workspace-object-bank-block',children:[{id:'doc',type:'document-block',metadata:{documentId:'doc',title:'Document'},children:[{id:'text',type:'standoff-editor-block',text:'Retain this editor.'}]}]}]}),{features:{nativeDocumentPersistence:false,nativeKnowledge:false,sqliteKnowledge:false}});
+ const session=new WorkspaceSession(materializeLocalWorkspace({type:'workspace-block',children:[{type:'workspace-object-bank-block',children:[{id:'doc',type:'document-block',metadata:{documentId:'doc',title:'Document'},children:[{id:'text',type:'standoff-editor-block',text:'Retain this editor.'}]}]}]}),{features:{scrollspace,nativeDocumentPersistence:false,nativeKnowledge:false,sqliteKnowledge:false}});
  cleanups.push(()=>session.dispose());const editor=session.editor;
  cleanups.push(render(()=><WorkspacePresentationView session={session}/>,document.body));
  await editor.commandRegistry.execute('flint.open',{targetKey:session.projection.state.rootKey,args:undefined});
@@ -33,4 +33,27 @@ it('retains composition/window guards and releases presentation state with its o
  const f=await setup();document.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));expect(f.present).toThrow('Finish composition');
  document.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));await Promise.resolve();await Promise.resolve();
  const restore=f.present();f.session.documentSessions!.release(f.doc);restore();expect(f.doc.current()).toBe(false);expect(f.destination.childElementCount).toBe(0);expect(f.snapshot).not.toHaveBeenCalled();
+});
+
+it('keeps Scrollspace state local to each retained Flint occurrence of a shared resource',async()=>{
+ const {session,editor,doc,create,snapshot}=await setup();
+ doc.element.querySelector<HTMLButtonElement>('[aria-label="Open in Scroll"]')!.click();
+ expect(doc.element.querySelector('.scrollspace-active')).toBeTruthy();
+ expect(snapshot).not.toHaveBeenCalled();
+ expect(create).not.toHaveBeenCalled();
+ await editor.commandRegistry.execute('flint.open',{targetKey:session.projection.state.rootKey,args:undefined});
+ await Promise.resolve();
+ const peer=session.documentSessions!.sessions().find(s=>s!==doc)!;
+ expect(peer.projection.node(peer.rootKey)?.contentKey).toBe(doc.projection.node(doc.rootKey)?.contentKey);
+ expect(peer.element.querySelector('.scrollspace-active')).toBeNull();
+ expect(peer.element.querySelector('[aria-label="Open in Scroll"]')).toBeTruthy();
+ const paragraph=Object.values(peer.projection.state.nodes).find(n=>n.viewType==='standoff-editor-block')!;
+ editor.commands.replaceInlineRange(paragraph.key,0,0,'Shared edit ');
+ expect(doc.element.textContent).toContain('Shared edit ');
+ expect(doc.element.querySelector('.scrollspace-active')).toBeTruthy();
+});
+it('omits Scrollspace controls and wrappers when disabled',async()=>{
+ const {doc}=await setup(false);
+ expect(doc.element.querySelector('[aria-label="Open in Scroll"],.scrollspace-world')).toBeNull();
+ expect(doc.element.querySelector('[contenteditable=true]')).toBeTruthy();
 });

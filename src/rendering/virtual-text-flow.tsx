@@ -1,6 +1,8 @@
-import { createVirtualizer, defaultRangeExtractor, measureElement, type Range } from '@tanstack/solid-virtual';
+import {PaperDetailContext} from './block-render-geometry';
+import { createVirtualizer, defaultRangeExtractor, measureElement, observeElementOffset, type Range } from '@tanstack/solid-virtual';
 import { createMemo, createSignal, createEffect, For, Show, onCleanup, onMount, untrack, useContext } from 'solid-js';
 import { PrincipalScrollport } from '../features/liminal/viewport';
+import { virtualOverviewRows } from '../features/scrollspace/overview';
 import { useReactiveView } from '../reactive-editor/context';
 import { BlockOutlet } from './block-outlet';
 import { presentationEligible } from '../runtime/presentation-eligibility';
@@ -8,13 +10,14 @@ import { presentationEligible } from '../runtime/presentation-eligibility';
 /** Non-reactive qualification counters, scoped to the lifetime of a mounted flow. */
 export const virtualTextFlowDiagnostics = new WeakMap<HTMLElement, { itemKeys: number; measurements: number }>();
 
+export const minimumVirtualRows = 64;
 const residentEligibility = new WeakMap<object, boolean>();
 function allowsVirtualFlow(properties: readonly {type?:unknown; isDeleted?:unknown}[]) {
   return !properties.some(p => !p.isDeleted && /superposition|show-hide|animation|video|iframe|shader/.test(String(p.type)));
 }
 
 /** Evaluated in an occurrence-local memo: typing must not rescan other paragraphs. */
-export function plainTextItem(key: string, context: ReturnType<typeof useReactiveView>) {
+export function plainTextItem(key: string, context: Pick<ReturnType<typeof useReactiveView>, 'editor' | 'projection'>) {
   const node = context.projection.state.nodes[key];
   if (node?.viewType !== 'standoff-editor-block') return false;
   const compact=context.editor.repository.state.contents[node.contentKey]?.compactInline;
@@ -33,7 +36,7 @@ export function plainTextItem(key: string, context: ReturnType<typeof useReactiv
 /** Deliberately narrow first route: native text/heading siblings, retained parent. */
 export function eligibleTextFlowParent(parent: string, keys: readonly string[], context: ReturnType<typeof useReactiveView>) {
   const { editor, projection, passive, coordinates } = context;
-  if (!editor.features.virtualTextFlows || passive || (coordinates?.scale() ?? 1) !== 1 || keys.length < 64) return false;
+  if (!editor.features.virtualTextFlows || passive || (!coordinates?.scaledScrollport?.() && (coordinates?.scale() ?? 1) !== 1) || keys.length < minimumVirtualRows) return false;
   const owner = projection.state.nodes[parent];
   if (!owner || !['document-block', 'page-block'].includes(owner.viewType)) return false;
   if (owner.viewType === 'page-block') {
@@ -58,7 +61,7 @@ export function eligibleTextFlow(parent: string, keys: readonly string[], contex
 }
 
 export function VirtualTextFlow(props: { parentKey: string; keys: readonly string[] }) {
-  const { editor, projection } = useReactiveView();
+  const { editor, projection, coordinates } = useReactiveView();
   let root!: HTMLDivElement;
   const [ready, setReady] = createSignal(false);
   const [localPort, setLocalPort] = createSignal<HTMLElement>();
@@ -74,9 +77,8 @@ export function VirtualTextFlow(props: { parentKey: string; keys: readonly strin
   const panelPort = useContext(PrincipalScrollport);
   const port = () => {
     if (!ready()) return null;
-    const candidate = panelPort?.() ?? session()?.host.port?.scrollport ?? localPort();
-    // Cell zoom and transformed workspace surfaces have not been qualified in
-    // this increment. Their native outlets remain on the existing renderer.
+    const candidate = panelPort?.() ?? coordinates?.scaledScrollport?.() ?? session()?.host.port?.scrollport ?? localPort();
+    // Other workspace hosts retain their existing eligibility.
     return candidate?.closest('.textual-workspace, .workspace-spatial') ? null : candidate ?? null;
   };
   const pinned = createMemo(() => {
@@ -93,6 +95,13 @@ export function VirtualTextFlow(props: { parentKey: string; keys: readonly strin
   const virtual = createVirtualizer<HTMLDivElement, HTMLDivElement>({
     get count() { return keys().length; },
     getScrollElement: () => port() as HTMLDivElement | null,
+    observeElementOffset(instance, callback) {
+      // A newly admitted paper joins an already positioned camera. Seed the
+      // adapter before its attachment write, including on Constrain/Unfurl.
+      const el=instance.scrollElement;
+      if(el?.matches('.space-camera,.space-local'))callback(el.scrollTop,false);
+      return observeElementOffset(instance,callback);
+    },
     getItemKey: index => { diagnostics.itemKeys++; return keys()[index]; },
     measureElement: (element, entry, instance) => {
       diagnostics.measurements++;
@@ -108,8 +117,40 @@ export function VirtualTextFlow(props: { parentKey: string; keys: readonly strin
   // Solid's adapter reconciles virtual item objects by index. Native outlets are
   // instead keyed by occurrence, preserving identity through insertion and Undo.
   const items = createMemo(() => new Map(virtual.getVirtualItems().map(item => [String(item.key), { ...item }])));
-  const mountedKeys = createMemo(() => [...items().keys()]);
+  const wantedKeys = createMemo(() => [...items().keys()], [] as string[], {
+    equals:(a,b)=>a.length===b.length && a.every((key,i)=>key===b[i]),
+  });
+  const detail = useContext(PaperDetailContext);
+  // A whole-document fit may expose thousands of rows in a single frame.
+  // Keep existing rows and let cold rows use a bounded share of each frame.
+  const [mountedKeys, publishKeys] = createSignal<string[]>([]);
+  createEffect(()=>{
+    const wanted = wantedKeys();
+    if (!detail || detail.detail() !== 'proxy' || wanted.length <= 32) {
+      publishKeys(wanted);
+      return;
+    }
+    const desired = new Set(wanted);
+    const kept = new Set(untrack(mountedKeys).filter(key=>desired.has(key)));
+    const missing = wanted.filter(key=>!kept.has(key));
+    let cursor = 0, frame = 0;
+    function admit() {
+      const end = Math.min(missing.length,cursor+12);
+      for (;cursor<end;cursor++) kept.add(missing[cursor]);
+      publishKeys(wanted.filter(key=>kept.has(key)));
+      if (cursor<missing.length) frame=requestAnimationFrame(admit);
+    }
+    admit();
+    onCleanup(()=>cancelAnimationFrame(frame));
+  });
   onMount(() => {
+    if (editor.features.scrollspace) {
+      virtualOverviewRows.set(root, offset => {
+        const item = virtual.getVirtualItemForOffset(offset + margin());
+        return item && {start: item.start - margin(), end: item.end - margin(), gap: gap()};
+      });
+      onCleanup(() => virtualOverviewRows.delete(root));
+    }
     virtualTextFlowDiagnostics.set(root, diagnostics);
     onCleanup(() => virtualTextFlowDiagnostics.delete(root));
     let ancestor = root.parentElement;
@@ -128,6 +169,17 @@ export function VirtualTextFlow(props: { parentKey: string; keys: readonly strin
     };
     const begin = (event: Event) => { const hit = editor.mounts.resolveEvent(event); if (hit && indices().has(hit.nodeKey)) setInteracting(hit.nodeKey); };
     const end = () => { queueMicrotask(() => { if (alive && (!interacting() || !editor.mounts.get(interacting()!)?.composing)) setInteracting(undefined); }); };
+    const releaseEditingWindow = () => {
+      if (!root.closest('.space-sheet')) return;
+      queueMicrotask(() => {
+        if (!alive || root.contains(document.activeElement) || interacting() ||
+            (editingKey && editor.mounts.get(editingKey)?.composing)) return;
+        editingKey = undefined;
+        if (editingWindow().length) setEditingWindow([]);
+      });
+    };
+    root.addEventListener('focusout', releaseEditingWindow, true);
+    onCleanup(() => root.removeEventListener('focusout', releaseEditingWindow, true));
     root.addEventListener('pointerdown', begin, true); root.addEventListener('compositionstart', begin, true);
     root.addEventListener('focusin', retainEditingWindow, true);
     document.addEventListener('pointerup', end, true); document.addEventListener('compositionend', end, true);
@@ -135,15 +187,27 @@ export function VirtualTextFlow(props: { parentKey: string; keys: readonly strin
   });
   createEffect(() => {
     const scroll = port(); if (!scroll) return;
+    // ResizeObserver reports local layout sizes, including the inverse-sized
+    // scaled scrollport. Only client rectangle differences require conversion.
     let width = 0;
     const measure = () => {
       if (!root.isConnected || !scroll.clientWidth) return;
       setGap(parseFloat(getComputedStyle(root.parentElement!).rowGap) || 0);
-      setMargin(root.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - scroll.clientTop);
+      setMargin((root.getBoundingClientRect().top - scroll.getBoundingClientRect().top) / (coordinates?.scale() ?? 1) + scroll.scrollTop - scroll.clientTop);
       if (width && width !== root.clientWidth) virtual.measure();
       width = root.clientWidth;
     };
     untrack(measure);
+    if (scroll.closest('.persistent-space')) {
+      const moved = (event:Event) => {
+        const delta = (event as CustomEvent<number|{occurrence:string}>).detail;
+        if(delta && typeof delta==='object' && session()?.host.slotKey!==delta.occurrence)return;
+        if (typeof delta === 'number') setMargin(value => value + delta);
+        else measure();
+      };
+      scroll.addEventListener('scrollspace-origin',moved);
+      onCleanup(()=>scroll.removeEventListener('scrollspace-origin',moved));
+    }
     const observer = new ResizeObserver(measure); observer.observe(scroll); observer.observe(root);
     const font = () => { virtual.measure(); measure(); };
     document.fonts?.addEventListener('loadingdone', font);
@@ -158,11 +222,27 @@ export function VirtualTextFlow(props: { parentKey: string; keys: readonly strin
     return (async () => {
       if (!current() || !alive) return false;
       setRequested(key);
-      virtual.scrollToIndex(index, { align: 'auto' });
+      // Native "end" alignment for the last item includes the scrollport's
+      // trailing padding. In a spatial world that padding can be a whole screen.
+      const reveal = (i: number) => virtual.scrollToIndex(i, {
+        align: coordinates?.scaledScrollport?.() && i === keys().length - 1 ? 'start' : 'auto',
+      });
+      const finishIfVisible = () => {
+        const item = items().get(key), viewport = port();
+        if (!item || !viewport || !editor.mounts.get(key) ||
+            item.start < viewport.scrollTop || item.end > viewport.scrollTop + viewport.clientHeight) return false;
+        if (requested() === key) setRequested(undefined);
+        return true;
+      };
+      if (finishIfVisible()) return true;
+      reveal(index);
       // Allow native mount + browser layout before the existing caller consumes geometry.
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       if (!current() || !alive || !indices().has(key)) { if (requested() === key) setRequested(undefined); return false; }
-      virtual.scrollToIndex(indices().get(key)!, { align: 'auto' });
+      // Re-read local bounds after mounting. An already visible target needs
+      // neither a corrective scroll nor an additional frame.
+      if (finishIfVisible()) return true;
+      reveal(indices().get(key)!);
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       if (!current() || !alive || !indices().has(key)) { if (requested() === key) setRequested(undefined); return false; }
       const found = !!editor.mounts.get(key);

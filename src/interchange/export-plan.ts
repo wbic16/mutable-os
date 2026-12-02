@@ -136,6 +136,7 @@ export function exportFragment(input:MutableFragment,format:ExportFormat,title='
   }else if(['document-block','page-block','container-block','checkbox-block','book-block','side-block'].includes(b.type))result=format==='html'?`<div id="${escapeHtml(b.localId)}">${children()}</div>`:children();
   else {warn('block-fallback',`Presentation of ${b.type} is flattened or represented by a label.`);const label=`[${b.type}]`;result=(format==='html'?`<p id="${escapeHtml(b.localId)}">${escapeHtml(label)}</p>`:format==='markdown'?md(label):label)+(b.inline?inline(b):'')+children();}
   for (const [name, relation] of Object.entries(b.relations)) {
+    if (name === 'mutable:ghosts') { warn('ghost-registry','Retired text remains in Mutable JSON.'); continue; }
     const edge = slotEdge(name);
     const label = edge ? String((get(relation)?.data.metadata as any)?.title || edgeTitles[edge]) : name;
     warn('relation-layout', `Related ${label} content is exported after its owner.`);

@@ -1,0 +1,30 @@
+.flint-application__editor:has(> .flint-portals) { position:relative; }
+.flint-portals { position:absolute; inset:78px 0 0; pointer-events:none; overflow:clip; z-index:6; font:13px/1.35 system-ui,sans-serif; color:var(--portal-ink,#303735); }
+.flint-portals button,.flint-portals input,.flint-portals select { font:inherit; color:inherit; }
+.flint-portals button { border:1px solid #cbcfc7; border-radius:4px; padding:3px 7px; background:#fbfbf7; cursor:pointer; }
+.flint-portals button:disabled { opacity:.55; cursor:default; }
+.portal-launch,.portal-manager,.flint-portal,.portal-notice { pointer-events:auto; position:absolute; }
+.flint-portals .portal-launch { bottom:10px; right:12px; background:#f0f1e9; box-shadow:0 1px 4px #26382928; }
+.portal-manager,.flint-portal,.portal-notice { box-sizing:border-box; max-width:100%; background:#fbfbf7; border:1px solid #bbc2b6; border-radius:7px; box-shadow:0 5px 18px #29352c28; }
+.portal-manager { bottom:42px; right:8px; width:320px; max-height:calc(100% - 48px); overflow:auto; z-index:4; padding:12px; }
+.portal-manager header,.flint-portal header,.portal-inline,.portal-actions { display:flex; gap:6px; align-items:center; }
+.portal-manager header { justify-content:space-between; margin-bottom:8px; }
+.portal-manager input,.portal-manager select { min-width:0; flex:1; border:1px solid #b9c1b8; border-radius:4px; background:white; padding:4px; }
+.portal-manager label { display:flex; gap:8px; align-items:center; margin:6px 0; }
+.portal-manager fieldset { margin:8px 0; padding:7px; border:1px solid #ccd1c6; }
+.flint-portal { z-index:1; overflow:hidden; }
+.flint-portal:focus-within { z-index:2; }
+.flint-portal header { background:#e9eee5; padding:5px 7px; border-bottom:1px solid #cbd2c5; }
+.flint-portal header div { min-width:0; flex:1; }
+.flint-portal header strong,.flint-portal header small { display:block; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+.flint-portal header small { font-size:10px; color:#485647; }
+.flint-portal header button { border:0; background:transparent; }
+.flint-portal .portal-handle { cursor:grab; touch-action:none; padding:5px 2px; }
+.portal-body { padding:10px 14px; max-height:30vh; overflow:auto; }
+.portal-body [data-block-selection-handle] { display:none; }
+.portal-actions { flex-wrap:wrap; padding:6px 8px; border-bottom:1px solid #d9ddd7; }
+.portal-notice { left:8px; bottom:8px; padding:6px 9px; z-index:5; }
+
+.flint-portal--created { outline: 2px solid #879a82; outline-offset: 1px; }
+
+.bounded-portal {white-space:pre-wrap;overflow-wrap:anywhere}

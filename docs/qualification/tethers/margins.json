@@ -1,0 +1,110 @@
+{
+  "closed": {
+    "paper": 570,
+    "body": 458,
+    "bodyX": -62,
+    "grid": "none",
+    "local": "30px",
+    "frame": 0,
+    "padding": "24px 20px",
+    "open": false,
+    "lineHeight": 150,
+    "worldX": "800px"
+  },
+  "right": {
+    "paper": 820,
+    "body": 458,
+    "bodyX": -62,
+    "grid": "0px 464px 250px",
+    "local": "30px 280px",
+    "frame": 714,
+    "padding": "24px 20px",
+    "open": true,
+    "lineHeight": 150,
+    "worldX": "800px"
+  },
+  "both": {
+    "paper": 1070,
+    "body": 458,
+    "bodyX": -62,
+    "grid": "250px 464px 250px",
+    "local": "280px",
+    "frame": 964,
+    "padding": "24px 20px",
+    "open": true,
+    "lineHeight": 150,
+    "worldX": "800px"
+  },
+  "left": {
+    "paper": 820,
+    "body": 458,
+    "bodyX": -62,
+    "grid": "250px 464px 0px",
+    "local": "280px 30px",
+    "frame": 714,
+    "padding": "24px 20px",
+    "open": true,
+    "lineHeight": 150,
+    "worldX": "800px"
+  },
+  "closedAgain": {
+    "paper": 570,
+    "body": 458,
+    "bodyX": -62,
+    "grid": "none",
+    "local": "30px",
+    "frame": 0,
+    "padding": "24px 20px",
+    "open": false,
+    "lineHeight": 150,
+    "worldX": "800px"
+  },
+  "constrained": {
+    "paper": 570,
+    "body": 458,
+    "bodyX": -62,
+    "grid": "464px",
+    "local": "30px",
+    "frame": 464,
+    "padding": "24px 20px",
+    "open": true,
+    "lineHeight": 150,
+    "worldX": "800px"
+  },
+  "resized": {
+    "paper": 660,
+    "body": 548,
+    "bodyX": -62,
+    "grid": "none",
+    "local": "30px",
+    "frame": 0,
+    "padding": "24px 20px",
+    "open": false,
+    "lineHeight": 129,
+    "worldX": "800px"
+  },
+  "resizedRight": {
+    "paper": 910,
+    "body": 548,
+    "bodyX": -62,
+    "grid": "0px 554px 250px",
+    "local": "30px 280px",
+    "frame": 804,
+    "padding": "24px 20px",
+    "open": true,
+    "lineHeight": 129,
+    "worldX": "800px"
+  },
+  "zoom80": {
+    "paper": 728,
+    "body": 438.4000549316406,
+    "bodyX": -62.00000762939453,
+    "grid": "0px 554px 250px",
+    "local": "30px 280px",
+    "frame": 643.2000122070312,
+    "padding": "24px 20px",
+    "open": true,
+    "lineHeight": 129,
+    "worldX": "800px"
+  }
+}

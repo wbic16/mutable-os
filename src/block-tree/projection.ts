@@ -19,6 +19,9 @@ import type {
 } from "./types";
 
 export class BlockTreeProjection {
+  /** An occurrence may expose only a bounded set of ordinary body children. */
+  bodyChildVisible?: (parentKey: NodeKey, childKey: NodeKey) => boolean;
+  readonly ghostSources?: NoteSourceIndex;
   readonly noteSources?: NoteSourceIndex;
   private readonly residentReleases = new Map<string, () => void>();
   readonly characterEdits = new WeakMap<readonly string[], {previous: WeakRef<readonly string[]>; start:number; end:number; added:number}>();
@@ -95,7 +98,9 @@ export class BlockTreeProjection {
     private readonly retainStructuralIdentity = false,
     private readonly publishCharacterEdits = false,
     liminalSpaces = false,
+    ghostBlocks = false,
   ) {
+    if (ghostBlocks) this.ghostSources = new NoteSourceIndex('text/ghost');
     if (liminalSpaces) this.noteSources = new NoteSourceIndex();
     const initial = this.build();
     const [state, setState] = createStore(initial);
@@ -108,16 +113,17 @@ export class BlockTreeProjection {
         this.setState(reconcile({ rootKey: this.state.rootKey, nodes: {}, revision: repository.state.revision }));
         return;
       }
-      if (this.noteSources) {
+      for (const index of [this.noteSources, this.ghostSources]) {
+        if (!index) continue;
         // A resident text splice cannot introduce an annotation type. Avoid even
         // reading the annotation array for ordinary typing in an unmarked Block.
         if (change.residentPayload && change.inlineOwner) {
-          const count = this.noteSources.count(change.inlineOwner);
+          const count = index.count(change.inlineOwner);
           if (count > 1 || count && change.annotationOrigins?.has(change.inlineOwner))
-            this.noteSources.update(change.inlineOwner, repository.residentAnnotations(change.inlineOwner));
+            index.update(change.inlineOwner, repository.residentAnnotations(change.inlineOwner));
         } else for (const [key, prior] of change.previousContents) {
           if (prior?.inlineKind === 'standoff' && this.contentNodes.has(key))
-            this.noteSources.update(key, repository.readState().contents[key]?.payload.standoffProperties);
+            index.update(key, repository.readState().contents[key]?.payload.standoffProperties);
         }
       }
       if (change.taskStateOwner) {
@@ -158,7 +164,7 @@ export class BlockTreeProjection {
         if(change.previousContents.has(owner))for(const key of this.contentNodes.get(owner)??[])this.setState('nodes',key,'payload',reconcile(clone(content.payload)));
         return;
       }
-      const oriented = change.structural?.tabOrientationOwner ?? change.structural?.sequenceMetadataOwner ?? change.structural?.preferencesMetadataOwner;
+      const oriented = change.structural?.tabOrientationOwner ?? change.structural?.sequenceMetadataOwner ?? change.structural?.preferencesMetadataOwner ?? change.structural?.portalMetadataOwner;
       if (oriented) {
         const content = repository.readState().contents[oriented];
         // All mounted occurrences share this authored setting. Their child trees,
@@ -351,8 +357,10 @@ export class BlockTreeProjection {
 
   private registerNode(node: BlockNode): void {
     if(node.editingInlineOwner)return;
-    if (node.viewType === 'standoff-editor-block' && !this.contentNodes.has(node.contentKey))
+    if (node.viewType === 'standoff-editor-block' && !this.contentNodes.has(node.contentKey)) {
+      this.ghostSources?.update(node.contentKey, node.payload.standoffProperties);
       this.noteSources?.update(node.contentKey, node.payload.standoffProperties);
+    }
     this.registeredKeys.add(node.key);
     this.occurrences.register(node.key, node.placementKey);
     for (const [index, key] of [[this.contentNodes, node.contentKey], [this.placementNodes, node.placementKey]] as const) {
@@ -363,8 +371,10 @@ export class BlockTreeProjection {
   }
 
   private unregisterNode(node: BlockNode): void {
-    if (node.viewType === 'standoff-editor-block' && this.contentNodes.get(node.contentKey)?.size === 1)
+    if (node.viewType === 'standoff-editor-block' && this.contentNodes.get(node.contentKey)?.size === 1) {
+      this.ghostSources?.update(node.contentKey, []);
       this.noteSources?.update(node.contentKey, []);
+    }
     this.registeredKeys.delete(node.key);
     this.occurrences.unregister(node.key);
     for (const [index, key] of [[this.contentNodes, node.contentKey], [this.placementNodes, node.placementKey]] as const) {
@@ -585,6 +595,7 @@ export class BlockTreeProjection {
   }
 
   private unregister(): void {
+    this.ghostSources?.clear();
     this.noteSources?.clear();
     for (const key of this.registeredKeys) this.occurrences.unregister(key);
     this.registeredKeys.clear();

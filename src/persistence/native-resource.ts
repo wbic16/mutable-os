@@ -8,7 +8,7 @@ import { linkedDefinitionOwner, definitionProvenance } from "../block-tree/linke
 import { resourceOwner, resourceSource, sameResource, findResource, type ResourceOwnershipLookup } from "../block-tree/resource-identity";
 import { documentRootPlacements, resourceOwnership } from "../block-tree/resource-registration";
 import type { ExternalTarget } from "../block-tree/external-reference";
-import { viewTypeFor } from "../block-tree/codecs";
+import { decodeDetachedSubtree, viewTypeFor } from "../block-tree/codecs";
 import type { CanonicalRepository } from "../block-tree/repository";
 import type { ContentRecord, RepositoryState } from "../block-tree/types";
 import { assertPortableJson } from "../block-tree/portable-spike/codec";
@@ -260,14 +260,14 @@ function validateNativeOwnership(resource: DeepReadonly<ResourceSnapshot>, rootK
   check(membership.size === Object.keys(resource.contents).length, "definition lacks canonical ownership/retention");
 }
 
-/** Admission into an EXISTING repository/object bank, never a new editor or DTO.
- * Detached decode + collision/ownership checks precede the one atomic commit. */
-export function admitNative(repository: CanonicalRepository, bytes: Uint8Array, bankContentKey: string, timings?: Record<string, number>) {
+/** Admission into the existing repository. A fresh workspace bank can be staged
+ * alongside the resource. Identity and ownership checks precede the atomic commit. */
+export function admitNative(repository: CanonicalRepository, bytes: Uint8Array, bankContentKey: string | undefined, timings?: Record<string, number>) {
   const {placementKey,reused}=admitNativeWithResource(repository,bytes,bankContentKey,undefined,timings);
   return {placementKey,reused};
 }
 /** Admission result also exposes the immutable validated source and exact membership. */
-export function admitNativeWithResource(repository: CanonicalRepository, bytes: Uint8Array, bankContentKey: string, expectedResourceId?: string, timings?: Record<string, number>) {
+export function admitNativeWithResource(repository: CanonicalRepository, bytes: Uint8Array, bankContentKey: string | undefined, expectedResourceId?: string, timings?: Record<string, number>) {
   let last = timings ? performance.now() : 0;
   const stage = (name: string) => { if (timings) { const now = performance.now(); timings[name] = now - last; last = now; } };
   const resource = decodeNative(bytes, timings, repository.compactCanonicalText);
@@ -275,8 +275,18 @@ export function admitNativeWithResource(repository: CanonicalRepository, bytes: 
   check(expectedResourceId === undefined || resource.resourceId === expectedResourceId, 'Open response identity mismatch');
   const incoming = resourceToRepository(resource), before = repository.readState();
   stage('canonicalStaging');
-  const bank = before.contents[bankContentKey];
-  check(bank?.viewType === "workspace-object-bank-block", "native admission requires the existing object bank");
+  const workspace = before.contents[before.placements[before.rootPlacementKey].contentKey];
+  const newBank = bankContentKey === undefined
+    ? decodeDetachedSubtree({ id: crypto.randomUUID(), type: 'workspace-object-bank-block', children: [] })
+    : undefined;
+  if (newBank) {
+    check(workspace.viewType === 'workspace-block' && !workspace.children.some(k =>
+      before.contents[before.placements[k].contentKey].viewType === 'workspace-object-bank-block'),
+      'A new object bank requires a workspace without an existing bank');
+  }
+  const bank = newBank ? newBank.state.contents[newBank.state.placements[newBank.rootPlacementKey].contentKey]
+    : before.contents[bankContentKey!];
+  check(bank?.viewType === "workspace-object-bank-block", "native admission requires a workspace object bank");
   const existing = Object.values(before.contents).filter(c => c.viewType === "document-block" && identity(c) === resource.resourceId);
   if (existing.length) {
     check(existing.length === 1, "ambiguous existing resource identity");
@@ -293,8 +303,13 @@ export function admitNativeWithResource(repository: CanonicalRepository, bytes: 
   const updatedBank = { ...bank, children: [...bank.children, incoming.rootPlacementKey], wireChildren: "present" as const };
   // Bind only proven, already-loaded unpinned targets, at this explicit admission
   // boundary. No fetch, polling, observer, fallback identity or ownership transfer.
-  const combined = { ...before, contents: { ...before.contents, ...incoming.contents, [bank.key]: updatedBank },
-    placements: { ...before.placements, ...incoming.placements }, revision: before.revision + 1 };
+  // The first successful admission owns creation of the workspace bank. Publishing
+  // both together avoids an empty bank or an extra Undo step after a failed Open.
+  const contents = { ...incoming.contents, [bank.key]: updatedBank };
+  const placementsToPublish = { ...incoming.placements, ...newBank?.state.placements };
+  if (newBank) contents[workspace.key] = { ...workspace, children: [...workspace.children, newBank.rootPlacementKey], wireChildren: 'present' };
+  const combined = { ...before, contents: { ...before.contents, ...contents },
+    placements: { ...before.placements, ...placementsToPublish }, revision: before.revision + 1 };
   const bindings = [];
   for (const p of Object.values(combined.placements)) {
     const external = p.externalReference;
@@ -310,8 +325,8 @@ export function admitNativeWithResource(repository: CanonicalRepository, bytes: 
   }
   stage('identityAndBindings');
   repository.commit("B1 admit native Document", [
-    { kind: "record-batch", contents: { ...incoming.contents, [bank.key]: updatedBank },
-      placements: { ...incoming.placements, ...Object.fromEntries(bindings.map(record => [record.key, record])) } },
+    { kind: "record-batch", contents,
+      placements: { ...placementsToPublish, ...Object.fromEntries(bindings.map(record => [record.key, record])) } },
   ], true, {}, timings);
   stage('repositoryCommit');
   return { placementKey: incoming.rootPlacementKey, reused: false, resource, members: Object.keys(incoming.contents) };

@@ -1,0 +1,44 @@
+{
+  "surfaces": [
+    "scroll–scroll",
+    "scroll–card",
+    "sticky–scroll",
+    "sticky–sticky",
+    "sticky–resource"
+  ],
+  "passages": [
+    "within document",
+    "across documents",
+    "passage–sticky",
+    "block–passage"
+  ],
+  "simultaneousManifestations": true,
+  "keyboardRevealBoth": true,
+  "unavailableEndpointReopened": true,
+  "stableTetherIds": [
+    "60653102-372b-4a77-918d-b3baac3fd910",
+    "2cde658e-f278-4c3b-9a9d-863a29770b19",
+    "1c67c1b5-2f5f-405a-ae03-6a8248484ff1",
+    "7c87e85a-7437-4889-993c-63e4ce42a370",
+    "87843585-c247-4fc4-980d-4482d68e111a",
+    "f2ae6c12-d31b-4c72-8592-88a358100e8a",
+    "3cba06cf-6d74-449d-8363-8c42a89ab7bd",
+    "9aec44ba-911a-4a8c-bcee-51e18b5dffba",
+    "dbab2832-3bbe-4401-991f-f1c49961dba9"
+  ],
+  "spatialOnlySourceBytesIdentical": true,
+  "spatialOnlyRepositoryRevisionDelta": 0,
+  "spatialUndoRedoCanonicalRevisionDelta": 0,
+  "semanticWrites": [],
+  "semanticChanges": [],
+  "semanticRowsBefore": {
+    "claims": 0,
+    "relationships": 0
+  },
+  "semanticRowsAfter": {
+    "claims": 0,
+    "relationships": 0
+  },
+  "readOnlyStoreExactAnchorReuseAndFreshAnchorRefusal": true,
+  "sourceAnchorsSavedIndependently": true
+}

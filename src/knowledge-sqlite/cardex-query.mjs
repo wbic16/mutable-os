@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-export const eligible="s.typename='codex/entity-reference' AND s.isDeleted=0 AND s.resolution IN ('direct','resolved') AND r.typename='document-block' AND r.indexStatus IN ('complete','incomplete')";
+export const eligible="s.typename='codex/entity-reference' AND s.isDeleted=0 AND s.isRetired=0 AND s.resolution IN ('direct','resolved') AND r.typename='document-block' AND r.indexStatus IN ('complete','incomplete')";
 const text=(v,max=1000)=>{if(typeof v!=='string'||v.length>max||v.includes('\0'))throw Error('Invalid search value');return v;};
 const like=v=>'%'+text(v).normalize('NFKC').toLowerCase().replace(/[\\%_]/g,'\\$&')+'%';
 import {displayEntityName} from './entity-display.mjs';

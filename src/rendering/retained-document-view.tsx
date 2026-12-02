@@ -9,12 +9,12 @@ import { DocumentSessionContext } from "./document-session-context";
 
 /** A slot mounts once. Its generation cannot dispose a session moved elsewhere. */
 export function RetainedDocumentHost(props: {
-  ownerKey: string; slotKey: string; placement: string; selected: boolean;
+  passive?: boolean; documentChrome?: boolean; active?: boolean; kind?: "scrollspace"; sourceDocumentId?: string; ownerKey: string; slotKey: string; placement: string; selected: boolean;
   sharedRoot?: string; render(session: RetainedDocumentSession): JSX.Element;
 }) {
   const context = useReactiveView(), owner = useManagedWindowOwner(), store = context.editor.documentSessions!;
   const slot = document.createElement("div"); slot.style.display = "contents";
-  const lease = store.transfers.register({ kind: props.sharedRoot ? "managed-document" : "flint-tab",
+  const lease = store.transfers.register({ kind: props.kind ?? (props.sharedRoot ? "managed-document" : "flint-tab"),
     ownerKey: props.ownerKey, slotKey: props.slotKey, windowId: owner?.windowId ?? props.ownerKey,
     container: slot, get scrollport() {
       // The retained content is Flint's scroller; its annotation bar is a fixed
@@ -26,7 +26,7 @@ export function RetainedDocumentHost(props: {
     coordinates: context.coordinates!, selected: () => props.selected });
   let session!: RetainedDocumentSession;
   try { session = store.mount({
-    ownerKey: props.ownerKey, slotKey: props.slotKey, placement: props.placement,
+    ownerKey: props.ownerKey, slotKey: props.slotKey, placement: props.placement, sourceDocumentId: props.sourceDocumentId,
     windowId: owner?.windowId ?? props.ownerKey, coordinates: context.coordinates!,
     ...(props.sharedRoot ? { shared: { projection: context.projection, rootKey: props.sharedRoot } } : {}),
   }, session => {
@@ -36,13 +36,14 @@ export function RetainedDocumentHost(props: {
       const selected = port ? port.selected() : props.selected;
       const activity = port?.activity?.();
       const visible = !session.host.suspended() && selected && (activity ? activity.visible : !owner || !!window?.visible);
-      untrack(() => session.host.update(visible, visible && (activity ? activity.active : !owner || !!window?.active)));
+      const active = visible && props.active !== false && (activity ? activity.active : !owner || !!window?.active);
+      untrack(() => session.host.update(visible, active));
     });
     insert(session.element, () => <DocumentSessionContext.Provider value={session}>
       <DocumentSessionWindowOwner session={session} manager={owner?.manager}>
       <ReactiveViewProvider editor={context.editor} projection={session.projection}
-        coordinates={session.host.coordinates} windowGeometry={context.windowGeometry} activity={session.host.activity}>
-        <GlossPresentation editor={context.editor} session={session}>{props.render(session)}</GlossPresentation>
+        passive={props.passive} coordinates={session.host.coordinates} windowGeometry={context.windowGeometry} activity={session.host.activity}>
+        {props.documentChrome===false ? props.render(session) : <GlossPresentation editor={context.editor} session={session}>{props.render(session)}</GlossPresentation>}
       </ReactiveViewProvider>
       </DocumentSessionWindowOwner>
     </DocumentSessionContext.Provider>);

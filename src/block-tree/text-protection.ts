@@ -1,6 +1,8 @@
-import {createSignal} from 'solid-js';
+import { indexedResourceLookup, resourceOwner } from './resource-identity';
+import { ghostMetadata, isGhostAnchor } from '../features/ghosts/model';
+import {createStore} from 'solid-js/store';
 import type {CanonicalRepository} from './repository';
-import type {ContentRecord,RepositoryOperation,RepositoryState} from './types';
+import type {JsonObject,ContentRecord,RepositoryOperation,RepositoryState} from './types';
 
 type Rule=(record:ContentRecord)=>boolean;
 const equal=(a:unknown,b:unknown)=>a===b||JSON.stringify(a)===JSON.stringify(b);
@@ -20,17 +22,16 @@ export class NativeTextProtection {
   this.receiving.add(key);try{return operation();}finally{this.receiving.delete(key);if(this.roots.has(key))this.extend(key);}
  }
  private rules=new Set<Rule>();private roots=new Map<string,Set<string>>();private protected=new Map<string,Set<string>>();
- private version=createSignal(0);private stops:(()=>void)[];
+ private membership=createStore<Record<string,boolean | undefined>>({});private stops:(()=>void)[];
  readonly diagnostics={admissions:0,checked:0,indexed:0};
  constructor(private repository:CanonicalRepository){
   this.stops=[repository.beforeCommit((ops,state,meta)=>this.check(ops,state,meta.cause?.kind==='undo'||meta.cause?.kind==='redo')),
    repository.subscribeChanges(change=>{
-    if(!this.rules.size)return;let changed=false;
+    if(!this.rules.size)return;
     for(const key of change.previousContents.keys()){
      const record=repository.readState().contents[key],was=this.roots.has(key),now=!!record&&this.matches(record);
-     if(was&&!now){this.remove(key);changed=true;}else if(!was&&now){this.add(key);changed=true;}
+     if(was&&!now)this.remove(key);else if(!was&&now)this.add(key);
     }
-    if(changed)this.version[1](n=>n+1);
    })];
  }
  private matches(record:ContentRecord){for(const rule of this.rules)if(rule(record))return true;return false;}
@@ -38,8 +39,7 @@ export class NativeTextProtection {
   this.rules.add(rule);
   // Activation/admission only, never typing. Existing canonical content is reused.
   for(const record of Object.values(this.repository.readState().contents))if(!this.roots.has(record.key)&&rule(record))this.add(record.key);
-  this.version[1](n=>n+1);
-  return()=>{this.rules.delete(rule);for(const key of this.roots.keys()){const r=this.repository.readState().contents[key];if(!r||!this.matches(r))this.remove(key);}this.version[1](n=>n+1);};
+  return()=>{this.rules.delete(rule);for(const key of this.roots.keys()){const r=this.repository.readState().contents[key];if(!r||!this.matches(r))this.remove(key);}};
  }
  protect(key:string){return this.register(record=>record.key===key);}
  private add(root:string){
@@ -48,13 +48,12 @@ export class NativeTextProtection {
  private extend(root:string){
   const state=this.repository.readState(),members=this.roots.get(root)!;
   const visit=(key:string)=>{if(members.has(key))return;const r=state.contents[key];if(!r)return;members.add(key);this.diagnostics.indexed++;
-   let owners=this.protected.get(key);if(!owners)this.protected.set(key,owners=new Set());owners.add(root);
+   let owners=this.protected.get(key);if(!owners){this.protected.set(key,owners=new Set());this.membership[1](key,true);}owners.add(root);
    for(const p of [...r.children,...Object.values(r.ownedRelations)]){const placement=state.placements[p];if(placement&&!placement.externalReference)visit(placement.contentKey);}
   };const r=state.contents[root];if(!members.has(root))visit(root);else if(r)for(const p of [...r.children,...Object.values(r.ownedRelations)]){const c=state.placements[p];if(c&&!c.externalReference)visit(c.contentKey);}
-  this.version[1](n=>n+1);
  }
- private remove(root:string){for(const key of this.roots.get(root)??[]){const owners=this.protected.get(key)!;owners.delete(root);if(!owners.size)this.protected.delete(key);}this.roots.delete(root);}
- isProtected(key:string){this.version[0]();return this.protected.has(key);}
+ private remove(root:string){for(const key of this.roots.get(root)??[]){const owners=this.protected.get(key)!;owners.delete(root);if(!owners.size){this.protected.delete(key);this.membership[1](key,undefined);}}this.roots.delete(root);}
+ isProtected(key:string){return !!this.membership[0][key];}
  private check(operations:readonly RepositoryOperation[],state:RepositoryState,history:boolean){
   if(!this.roots.size)return;this.diagnostics.admissions++;
   const contents=new Map<string,ContentRecord|null>(),placements=new Map<string,any>();
@@ -67,6 +66,11 @@ export class NativeTextProtection {
   // roots remain enforced; history is not a blanket bypass.
   const released=new Set<string>();
   if(history)for(const [key,r]of contents)if(this.roots.has(key)&&(!r||!this.matches(r)))released.add(key);
+  for (const [key,next] of contents) {
+   if (next || !this.roots.has(key) || !ghostMetadata(state.contents[key].payload)) continue;
+   const owner = resourceOwner(state,key,indexedResourceLookup(this.repository));
+   if (owner && contents.get(owner.key) === null) released.add(key);
+  }
   const protectedKey=(key:string)=>[...(this.protected.get(key)??[])].some(root=>!released.has(root)&&!this.receiving.has(root));
   const fail=()=>{throw Error('Base content is protected; annotations remain available.');};
   for(const [key,next]of contents){
@@ -79,6 +83,11 @@ export class NativeTextProtection {
     if(this.roots.has(key)&&!this.matches(r))fail();
     const base=(c:ContentRecord)=>{
      const {standoffProperties,linkedAnnotations,...payload}=c.payload;
+     const ghost = ghostMetadata(payload);
+     if (ghost) {
+       const {deletedAt, ...origin} = ghost;
+       payload.metadata = {...payload.metadata as JsonObject, ghost:origin};
+     }
      // Host-observed contribution notices are provenance, like annotations;
      // updating them does not grant permission to rewrite authored content.
      if(this.roots.has(c.key)&&(payload.metadata as any)?.dialectic?.kind==='contribution'){
@@ -94,6 +103,15 @@ export class NativeTextProtection {
      })}};
      return {...c,payload,revision:0};
     };
+    if (ghostMetadata(old.payload)) {
+      if (!history) {
+        const existing = new Map((old.payload.standoffProperties as JsonObject[] ?? []).filter(isGhostAnchor).map(p=>[p.id,p]));
+        if ((r.payload.standoffProperties as JsonObject[] ?? []).some(p=>isGhostAnchor(p) && !equal(existing.get(p.id),p)))
+          throw Error('Historical containment is fixed at retirement.');
+      }
+      const inherited = (c: ContentRecord) => (c.payload.standoffProperties as JsonObject[] ?? []).filter(p => p.ghostOrigin);
+      if (!equal(inherited(old), inherited(r))) throw Error('Inherited Ghost annotations are protected.');
+    }
     if(!equal(base(old),base(r)))fail();
    }
    // Removing a protected child via an unprotected parent is also a mutation.

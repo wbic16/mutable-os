@@ -1,0 +1,63 @@
+# Mutable application independence and lifecycle
+
+1 December 2026
+
+**Scrollspace can be the only document application on the desktop.** In Chrome, we launched its Desktop icon in a fresh workspace, opened an existing Space in a configured vault, edited the referenced Document, saved the two files separately and reopened the Space. The workspace contained no Flint application block or Flint document host. For authors who alternate between environments, Open keeps both presentations available and Switch transfers the working context.
+
+## Ownership and navigation
+
+| Operation | Owner and observed behaviour |
+|---|---|
+| Desktop launch and source resolution | The workspace registers Scrollspace and its launch command. Scrollspace now asks the shared native service for the configured default vault when no originating application supplies one. The library can also create a Space from a native Document without a previously open Flint tab. Discovery runs on a library action. |
+| Editing, undo and persistence | The document repository, editing gateway, native bindings and undo history belong to the workspace editor. Scrollspace borrows a retained projection of the canonical resource. Its arrangement has its own session, history and manual Save command. Native admission now creates a missing workspace object bank in the same atomic repository commit as the first Document. Desktop Open and Scrollspace share this path. |
+| Reading and formatting | Both applications reuse paragraph editors, style controls, annotation rendering and virtual text flow. Scrollspace also uses Flint-derived paper styling. None requires a mounted Flint shell. When Flint is running, its port can supply a vault, open-document titles and an Explorer refresh after a Space save. |
+| Open in either application | Opening creates or reveals a destination and leaves the origin available. On the Flint side the existing passage-navigation service can reveal a corresponding block and range. Flint is launched only when explicitly requested. |
+| Switch to Scrollspace | The source tab is eligible to close after the destination resolves the same Document and becomes active. The transfer checks the original session, current host, interaction guards and destination readiness. It uses the normal tab-close path. A missing source or rejected transition leaves the origin available. |
+| Switch to Flint | The source presentation in Scrollspace is released after the corresponding Flint Document becomes active. The arrangement stays in its Space tab with its dirty state, binding and undo history. Returning to that Space recovers its arrangement. |
+
+A truly empty Desktop exposed a dependency that the original benchmark fixture masked by seeding an object bank. Native Open previously required that bank, and Desktop Open had its own preparatory creation and cleanup. Successful admission now publishes the bank and verified resource together. Native identity and ownership checks complete before anything is published. The cold launch test verified that both Create from Document and Open existing Space started with zero workspace banks. Existing native bindings, collision checks and manual Save remain in the shared service. [Native admission](src/persistence/native-resource.ts) · [Desktop Open](src/application/workspace-open.ts)
+
+The independent storage test used a temporary non-root vault, real native and Space storage routers, and an isolated copy of the Michelangelo letter. It checked both undo/redo paths, the signed scroll position, and the actual bytes on disk. Saving the arrangement left the source file untouched. Saving the source left the arrangement file untouched. Closing the final Space presentation with an unsaved source left the source dirty in memory and recovered the edited text on reopening. [Desktop acceptance fixture](scripts/qualify-space-lifecycle.mjs) · [Application and transfer implementation](src/features/scrollspace/application.tsx) · [Native persistence](src/persistence/native-session.ts)
+
+## Explicit minimization
+
+The default-enabled `minimizedFlintRelease` flag controls release of eligible papers. At the window’s pre-minimize event, Flint captures a logical placement, content revision, selection and reading anchor while the native geometry is still valid. After explicit minimization it releases the paper outlets and drops the window bookmark’s references into the released DOM. The application shell, session, projection, Document identity, history, native binding and dirty generation survive. A released paper has no text mount to query. Ordinary tab switches still retain their editors. [Window transition](src/rendering/core-block-views.tsx) · [Paper eligibility and restoration](src/rendering/transient-document-view.tsx) · [Logical reading position](src/application/document-host-presentations.ts)
+
+The first release path covers ordinary text papers below the existing 64-row virtualization threshold. Virtual papers, alternate hosts, unsupported block or inline types, active cross-block selections, overlays and outstanding reveal work retain their existing presentations. IME, selection gestures, pickers, current text operations and host transfers use the existing interaction guards. An unfocused visible paper stays live. Eligible Portal leaves can release their own editor independently of the principal paper. A focused Portal stays mounted. Portal definitions, cluster state and source ownership outlive these editor mounts. [Focus readiness](src/runtime/focus.ts) · [Portal presentation](src/features/portals/flint-portals.tsx) · [Portal lifecycle check](docs/qualification/scrollspace-lifecycle/portal.json)
+
+A released paper always needs a mount on return, even if its Document has the same generation. Reading the current projection once is sufficient. Existing content revisions determine whether saved offsets are valid, and mapped selections can survive an intervening edit. An invalid target falls back to a surviving editor. No missed-edit queue or new revision subscription is needed. The repository already provides a cheap per-resource generation if a future retained cache needs a staleness check. Restoration begins with the selected visible paper. Other released tabs wait until selected. [Resource generations](src/block-tree/repository.ts) · [Retained activity](src/rendering/retained-document-view.tsx)
+
+Qualification exposed two causes of incorrect behaviour. The host read its active-window flag outside reactive tracking and could restore the text while leaving keyboard focus on the window. A compact-toolbar resize callback could also read hidden geometry a frame after minimization. The host now observes both visibility and activation, and the toolbar skips hidden measurement. [Retained host](src/rendering/retained-document-view.tsx) · [Compact toolbar](src/rendering/compact-toolbar.tsx)
+
+## Editing measurements
+
+Each condition used two fresh headless Chrome processes per representation, the same 499-character paragraph, 40 instrumented inputs and 40 warmed inputs per process. Values below are pooled warmed p95 milliseconds. The independent condition had 1,000 synthetic unopened vault entries and **zero Explorer rows**. The three paired-application conditions kept 1,000 unrelated Explorer rows under mutation observation. The visible control also hit-tested both papers. [Raw samples and inventory](docs/qualification/scrollspace-lifecycle/typing.jsonl) · [Benchmark runner](scripts/run-shared-occurrence-matrix.mjs)
+
+| Configuration | Compact handler | Compact next frame | Expanded handler | Expanded next frame | Peer text mutations per 40 edits |
+|---|---:|---:|---:|---:|---:|
+| Scrollspace without Flint | 2.8 | 26.2 | 12.6 | 46.6 | 0 |
+| Minimized Flint, release disabled | 5.5 | 17.6 | 17.9 | 25.2 | 40 |
+| Minimized Flint, release enabled | 3.8 | 17.7 | 19.5 | 35.3 | 0 |
+| Both papers visible | 5.7 | 51.0 | 15.3 | 44.9 | 40 |
+
+Every instrumented burst recorded 40 bounded inline commits, zero snapshot or projection rebuilds, no unrelated payload or annotation reads, no vault discovery calls and no unrelated Explorer updates. Releasing the paper returned the mounted paragraph count from 16 to eight. The two document sessions and their projections remained live. In the instrumented runs that also counted session inventory calls, typing made zero such calls. These timings show the result on this machine under variable load. Release eliminated hidden paper work in both representations. Compact handler p95 fell, while expanded handler p95 rose in this comparison. The data do not establish a general typing-latency gain. Frame callbacks do not measure physical input-to-display latency.
+
+## Restoration and safeguards
+
+Four fresh headed Chrome runs restored the same eight-paragraph paper after one, 40 and 4,000 canonical text changes ending in equivalent content. Each burst also exercised Undo and Redo. One run reversed the edit-count order. The table gives the observed minimum–maximum in milliseconds across the four runs.
+
+| Intervening edits | Correct text in visible viewport | Reading position stable | Correct native caret | First native insertion verified | Editor mounts reconstructed |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 33.4–38.6 | 36.3–41.7 | 33.4–38.6 | 44.2–57.2 | 8 |
+| 40 | 33.6–43.2 | 36.6–46.7 | 33.6–43.2 | 47.3–58.5 | 8 |
+| 4000 | 37.0–53.0 | 40.2–56.9 | 37.0–53.0 | 53.9–82.3 | 8 |
+
+A browser frame callback sampled actual text and viewport bounds, the nonzero saved scroll offset across consecutive frames, focus ownership and the native selection at character three. Chrome then inserted a character into that paragraph and the harness checked the complete result. The input figure includes automation dispatch and verification, so it is an upper bound on the tested keystroke’s readiness. The measured restore work stayed at eight editor registrations across all twelve observations. Throughout each hidden burst the paper had zero observed mutations and the hidden document host had zero intercepted element or Range geometry reads, including the following two frames. These samples support the provisional 150–250 ms guideline on this letter. An earlier development run under concurrent load took 284 ms to verify the first input after 4,000 edits. The guideline is a usability target, and other papers and machines can exceed it.
+
+The browser also exercised canonical Undo and Redo while hidden, annotation creation, block insertion, deletion of the bookmarked paragraph, rapid minimize/restore/minimize, denied minimization during composition, a pending reveal retaining its mount, and manual source Save, and closing Flint while Scrollspace retained an unsaved source. A separate Portal run released a hidden Portal editor, recovered an unsaved source change through the same session and retained its definition. The existing clipboard, source-tab-close and source-aware Save acceptance workflow also completed. [Restoration measurements and checks](docs/qualification/scrollspace-lifecycle/restoration.json) · [Portal acceptance harness](scripts/qualify-contextual-portals.mjs)
+
+## Regression status and limits
+
+Both project TypeScript checks passed. Across twelve focused suites, 167 of 174 distinct tests passed, including the final workspace Open rerun. All seven failures reproduced in an isolated checkout of the starting commit. Two concern synchronous Flint projection disposal on close and the Entity Lookup message after a source change. Five are existing native resource round-trip assertions for opaque or unplaced definitions, authored aliases and clipboard dimensions. All 19 workspace Open tests and 12 compact-toolbar tests passed. The browser acceptance tests exercised the ordinary source-transfer and retained-session paths directly. The combined browser fixture also logged an unavailable optional SQLite knowledge endpoint. The native Document and Space storage operations succeeded against their real routers. Full-suite results, SQLite integration, native OS IME behaviour and restoration budgets for specialized or large papers remain unqualified. [Focused regression record](docs/qualification/scrollspace-lifecycle/regressions.json)
+
+To reproduce the desktop and storage run, set `SPACE_LIFECYCLE_PROOF=release BENCHMARK_HEADED=1` and run `node scripts/qualify-persistent-space.mjs` with Chrome and Playwright Core available. Set `SPACE_REVERSE=1` for reverse edit-count order. Use `node scripts/run-shared-occurrence-matrix.mjs --lifecycle` for the editing matrix. The reconstructed editor can render immediately from memory. No automatic disk save or reload occurs on minimize or restore.
