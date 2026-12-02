@@ -20,7 +20,7 @@ const cleanup:Array<()=>any>=[];afterEach(async()=>{for(const f of cleanup.splic
 const wait=(f:()=>void)=>vi.waitFor(f,{timeout:6000});
 const click=(label:string)=>{const b=[...document.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent===label||b.getAttribute('aria-label')===label)!;expect(b,label).toBeTruthy();expect(b.disabled).toBe(false);b.click();};
 it('submission saving catches up edits made during I/O before reporting completion',async()=>{
- const f=await setup();await fs.writeFile(path.join(f.root,'vault/Conversation.ink'),f.original);
+ const f=await setup();await vfs.writeFile(path.join(f.root,'vault/Conversation.ink'),f.original);
  await f.actions.serverDocument({folder:'vault',filename:'Conversation.ink'},new AbortController().signal);
  const editor=f.session.editor,id=JSON.parse(f.original).resourceId;
  const c=Object.values(editor.repository.readState().contents).find(c=>c.viewType==='standoff-editor-block')!;
@@ -33,7 +33,7 @@ it('submission saving catches up edits made during I/O before reporting completi
  const saving=save(id,undefined,false,{defaultFilename:'Ignored.ink'});await arrived;
  editor.commands.replaceInlineRange(p.key,0,0,'During save ');expect(f.native.isDirty(id)).toBe(true);resume();
  expect(await saving).toBe(true);expect(writes).toHaveLength(2);expect(writes[0].generation.native).not.toContain('During save');expect(writes[1].generation.native).toContain('During save');
- expect(f.native.isDirty(id)).toBe(false);expect(await fs.readFile(path.join(f.root,'vault/Conversation.ink'),'utf8')).toBe(writes[1].generation.native);
+ expect(f.native.isDirty(id)).toBe(false);expect(await vfs.readFile(path.join(f.root,'vault/Conversation.ink'),'utf8')).toBe(writes[1].generation.native);
  expect(await save(id,undefined,false,{defaultFilename:'Ignored.ink'})).toBe(true);expect(writes).toHaveLength(2);
 });
 async function setup(){
@@ -67,7 +67,7 @@ it('outside-Vault Ink Save asks for a Vault copy, supports cancellation, and ret
 },15000);
 
 it('Save As uses the existing copy service, preserves the source and retains the editor',async()=>{
- const f=await setup();await fs.writeFile(path.join(f.root,'vault/Original.ink'),f.original);
+ const f=await setup();await vfs.writeFile(path.join(f.root,'vault/Original.ink'),f.original);
  await f.actions.serverDocument({folder:'vault',filename:'Original.ink'},new AbortController().signal);f.mount();
  const id=JSON.parse(f.original).resourceId,dom=document.querySelector('[contenteditable=true]');let save!:(id:string,location?:any,choose?:boolean)=>Promise<boolean>;
  const host=document.body.appendChild(document.createElement('div'));
@@ -78,8 +78,8 @@ it('Save As uses the existing copy service, preserves the source and retains the
  const pending=save(id,undefined,true);await wait(()=>expect(document.body.textContent).toContain('Save in Vault'));
  const field=document.querySelector<HTMLInputElement>('[aria-label="Save Vault filename"]')!;field.value='Copy.ink';field.dispatchEvent(new Event('input',{bubbles:true}));click('Save in Vault');
  expect(await pending).toBe(true);expect(f.native.location(id)).toEqual({folder:'vault',filename:'Copy.ink'});
- expect(await fs.readFile(path.join(f.root,'vault/Original.ink'),'utf8')).toBe(f.original);
- expect(JSON.parse(await fs.readFile(path.join(f.root,'vault/Copy.ink'),'utf8')).resourceId).toBe(id);
+ expect(await vfs.readFile(path.join(f.root,'vault/Original.ink'),'utf8')).toBe(f.original);
+ expect(JSON.parse(await vfs.readFile(path.join(f.root,'vault/Copy.ink'),'utf8')).resourceId).toBe(id);
  expect(document.querySelector('[contenteditable=true]')).toBe(dom);
 },15000);
 
@@ -88,16 +88,16 @@ it('submission saves preserve native names, choose collision-free date names, an
  const record=Object.values(editor.repository.readState().contents).find(c=>c.viewType==='document-block')!,id=String((record.payload.metadata as any)?.documentId??record.payload.id);
  const key=f.session.projection.nodeForPlacement(Object.values(editor.repository.readState().placements).find(p=>p.contentKey===record.key)!.key)!.key;
  editor.commands.setPayloadField(key,'metadata',{...(record.payload.metadata as any),title:'A generated conversation title'});
- const name='Conversation on November 10, 2026.ink';await fs.writeFile(path.join(f.root,'vault',name),'occupied');
+ const name='Conversation on November 10, 2026.ink';await vfs.writeFile(path.join(f.root,'vault',name),'occupied');
  let save!:ReturnType<typeof createDocumentSave>['save'];
  const Host=()=>{const s=createDocumentSave(editor,{guard:()=>{},vault:async()=>({root:'vault'})});save=s.save;return <s.Dialogs/>;};cleanup.push(render(()=><Host/>,document.body.appendChild(document.createElement('div'))));
  expect(await save(id,undefined,false,{defaultFilename:name})).toBe(true);
- expect(f.native.location(id)?.filename).toBe('Conversation on November 10, 2026 (2).ink');expect(await fs.readFile(path.join(f.root,'vault',name),'utf8')).toBe('occupied');
+ expect(f.native.location(id)?.filename).toBe('Conversation on November 10, 2026 (2).ink');expect(await vfs.readFile(path.join(f.root,'vault',name),'utf8')).toBe('occupied');
  expect(document.body.textContent).not.toContain('Replace existing');
  const originalLocation={...f.native.location(id)!};
  const rejected=await f.native.saveCopy(id,{folder:'vault',filename:'Other same-folder name.ink'});
  expect(rejected?.phase).toBe('failed');expect(f.native.location(id)).toEqual(originalLocation);
- await fs.mkdir(path.join(f.root,'vault/renamed'));
+ await vfs.mkdir(path.join(f.root,'vault/renamed'));
  const copy=save(id,undefined,true);await wait(()=>expect(document.body.textContent).toContain('Save in Vault'));
  const folder=document.querySelector<HTMLInputElement>('[aria-label="Save Vault folder"]')!;folder.value='vault/renamed';folder.dispatchEvent(new Event('input',{bubbles:true}));
  const field=document.querySelector<HTMLInputElement>('[aria-label="Save Vault filename"]')!;field.value='My chosen name.ink';field.dispatchEvent(new Event('input',{bubbles:true}));click('Save in Vault');await copy;
@@ -108,23 +108,23 @@ it('submission saves preserve native names, choose collision-free date names, an
  await expect(save(id,undefined,false,{defaultFilename:name})).rejects.toThrow('Failed to fetch');expect(f.native.hasPendingSave(id)).toBe(true);
  expect(await save(id,undefined,false,{defaultFilename:name})).toBe(true);expect(f.native.hasPendingSave(id)).toBe(false);expect(generations[1]).toBe(generations[0]);
  expect(f.native.location(id)?.filename).toBe('My chosen name.ink');expect(f.native.isDirty(id)).toBe(false);
- expect((await fs.readdir(path.join(f.root,'vault'))).some(n=>n.endsWith('.md'))).toBe(false);
+ expect((await vfs.readdir(path.join(f.root,'vault'))).some(n=>n.endsWith('.md'))).toBe(false);
 },15000);
 
 it('marks Unwrite dirty and writes its registry to the opened file only on manual Save',async()=>{
  const f=await setup(), filename='Ghosts.mutable.json', file=path.join(f.root,'vault',filename);
- await fs.writeFile(file,f.original);
+ await vfs.writeFile(file,f.original);
  await f.actions.serverDocument({folder:'vault',filename},new AbortController().signal);
  f.mount();
  const editor=f.session.editor, id=JSON.parse(f.original).resourceId;
  const source=Object.values(f.session.projection.state.nodes).find(n=>n.viewType==='standoff-editor-block' && editor.mounts.get(n.key)?.captureText?.())!;
  const ghost=unwrite(editor,source.key,{anchor:0,head:1});
  expect(f.native.isDirty(id)).toBe(true);
- expect(await fs.readFile(file,'utf8')).toBe(f.original);
+ expect(await vfs.readFile(file,'utf8')).toBe(f.original);
  click('Save Document');
  await wait(()=>expect(f.native.isDirty(id)).toBe(false));
- const bytes=await fs.readFile(file,'utf8');
+ const bytes=await vfs.readFile(file,'utf8');
  expect(bytes).toContain(ghost);
  expect(JSON.parse(bytes).resourceId).toBe(id);
- expect(await fs.readdir(path.dirname(file))).not.toContain('Ghosts.md');
+ expect(await vfs.readdir(path.dirname(file))).not.toContain('Ghosts.md');
 },15000);
